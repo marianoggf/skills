@@ -25,6 +25,7 @@ The model reaches for them when the task fits; they can also be typed.
 - **[draft-comment](./draft-comment/SKILL.md)**: Draft a new comment or message that opens a thread, on any platform.
 - **[draft-reply](./draft-reply/SKILL.md)**: Draft a reply to a comment or message, on any platform.
 - **[in-my-voice](./in-my-voice/SKILL.md)**: Rewrite a short message so it sounds like me.
+- **[save-learning](./save-learning/SKILL.md)**: Save an idea or lesson to my learning library at `~/learning/`, one page per topic.
 - **[squad-idea](./squad-idea/SKILL.md)**: Keep my list of ideas to improve the squad and bring them back at the right time.
 - **[todo-list](./todo-list/SKILL.md)**: My list of pending things: add, edit, remove, read back, with calendar reminders.
 - **[whatsapp-format](./whatsapp-format/SKILL.md)**: Reformat text so it pastes cleanly into WhatsApp.

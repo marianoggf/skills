@@ -124,6 +124,7 @@ The model reaches for them when the task fits; they can also be typed.
 - **[draft-comment](./skills/productivity/draft-comment/SKILL.md)**: Draft a new comment or message that opens a thread, on any platform.
 - **[draft-reply](./skills/productivity/draft-reply/SKILL.md)**: Draft a reply to a comment or message, on any platform.
 - **[in-my-voice](./skills/productivity/in-my-voice/SKILL.md)**: Rewrite a short message so it sounds like me.
+- **[save-learning](./skills/productivity/save-learning/SKILL.md)**: Save an idea or lesson to my learning library at `~/learning/`, one page per topic.
 - **[squad-idea](./skills/productivity/squad-idea/SKILL.md)**: Keep my list of ideas to improve the squad and bring them back at the right time.
 - **[todo-list](./skills/productivity/todo-list/SKILL.md)**: My list of pending things: add, edit, remove, read back, with calendar reminders.
 - **[whatsapp-format](./skills/productivity/whatsapp-format/SKILL.md)**: Reformat text so it pastes cleanly into WhatsApp.
