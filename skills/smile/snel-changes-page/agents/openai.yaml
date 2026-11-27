@@ -1,0 +1,5 @@
+interface:
+  display_name: "snel changes page"
+  short_description: "An interactive page of every merchant-facing change since a date"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily run</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161920; --panel-2: #1c2029; --line: #252a33; --line-2: #2f3541;
+    --text: #dfe2e8; --muted: #8a909b; --faint: #5f6570;
+    --link: #9cb8e8; --link-bg: rgba(156, 184, 232, .10);
+    --ok: #7fbf8f; --warn: #d9b36c; --bad: #e08a8a; --violet: #b39ddb;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 14.5px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; display: flex; min-height: 100vh;
+    -webkit-font-smoothing: antialiased; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  a.ref { font: 500 12.5px/1 ui-monospace, "SF Mono", Menlo, monospace; background: var(--link-bg); padding: 3px 6px; border-radius: 5px;
+    white-space: nowrap; display: inline-block; }
+  a.ref:hover { text-decoration: none; background: rgba(156, 184, 232, .2); }
+  p a.ref, li a.ref, pre a.ref, td.text a.ref { padding: 1px 5px; vertical-align: 1px; }
+
+  nav { width: 232px; flex: none; border-right: 1px solid var(--line); padding: 26px 14px; position: sticky; top: 0; height: 100vh;
+    background: linear-gradient(180deg, var(--panel) 0%, var(--bg) 100%); display: flex; flex-direction: column; }
+  nav .brand { font-weight: 650; font-size: 15px; padding: 0 10px; letter-spacing: -.01em; }
+  nav .date { color: var(--muted); font-size: 12.5px; padding: 2px 10px 20px; }
+  nav button.item { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; color: var(--muted);
+    font: inherit; padding: 8px 10px; cursor: pointer; text-align: left; border-radius: 8px; margin-bottom: 2px; }
+  nav button.item:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  nav button.item.on { color: var(--text); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+  nav .idx { width: 20px; height: 20px; flex: none; border-radius: 6px; display: grid; place-items: center; font-size: 11.5px; font-weight: 600;
+    background: rgba(255,255,255,.05); color: var(--muted); }
+  nav button.item.on .idx { background: var(--link-bg); color: var(--link); }
+  nav .label { flex: 1; }
+  nav .n { font-size: 11.5px; font-weight: 600; min-width: 22px; padding: 1px 7px; border-radius: 999px; text-align: center;
+    background: rgba(156, 184, 232, .16); color: var(--link); line-height: 18px; }
+  nav .n.zero { background: transparent; color: var(--faint); font-weight: 500; }
+  nav .foot { margin-top: auto; padding: 18px 0 0; }
+  nav .refresh { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 0; font: inherit; font-size: 13px; cursor: pointer; }
+  nav .refresh:hover { border-color: var(--muted); }
+  nav .refresh .ico { display: inline-block; }
+  nav .refresh.busy .ico { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  nav .updated { color: var(--faint); font-size: 12px; text-align: center; padding-top: 8px; }
+
+  main { flex: 1; min-width: 0; padding: 38px 48px 60px; max-width: 1240px; }
+  section { display: none; } section.on { display: block; animation: fade .15s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(2px); } }
+  .head { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; }
+  h1 { font-size: 21px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+  h1 .num { color: var(--faint); font-weight: 500; margin-right: 6px; }
+  .head .count { font-size: 12px; color: var(--muted); border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 9px; }
+  .sub { color: var(--muted); margin: 6px 0 0; max-width: 680px; font-size: 13.5px; }
+  .body { margin-top: 22px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; color: var(--faint); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em;
+    padding: 11px 14px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.015); }
+  td { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: rgba(255,255,255,.018); }
+  td.nw { white-space: nowrap; }
+  td.muted, .muted { color: var(--muted); }
+  td.title a { color: var(--text); }
+  td.title a:hover { color: var(--link); }
+  td.right { text-align: right; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+    background: rgba(255,255,255,.05); color: var(--muted); }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.approved { color: var(--ok); background: rgba(127,191,143,.12); }
+  .pill.clean { color: var(--ok); background: transparent; box-shadow: inset 0 0 0 1px rgba(127,191,143,.35); }
+  .pill.merged { color: var(--violet); background: rgba(179,157,219,.13); }
+  .pill.commented { color: var(--warn); background: rgba(217,179,108,.12); }
+  .pill.rejected { color: var(--bad); background: rgba(224,138,138,.12); }
+  .pill.closed { color: var(--muted); }
+  tr.click { cursor: pointer; }
+  tr.seen td { color: var(--muted); }
+  td.acts { white-space: nowrap; text-align: right; }
+  td.acts .btn.x { padding: 0 8px; font-size: 16px; line-height: 22px; color: var(--muted); background: none; border-color: transparent;
+    margin-left: 4px; opacity: 0; transition: opacity .1s; vertical-align: middle; }
+  tr:hover td.acts .btn.x, td.acts .btn.x:focus-visible { opacity: 1; }
+  td.acts .btn.x:hover { border-color: var(--line-2); }
+  .undo { margin: 10px 2px 0; font-size: 12.5px; color: var(--muted); }
+  .undo button { background: none; border: 0; padding: 0; font: inherit; color: var(--link); cursor: pointer; }
+  dialog .reply { padding-left: 12px; border-left: 2px solid var(--line-2); }
+  .pill.kind { color: var(--link); background: var(--link-bg); }
+  .pill.kind::before { display: none; }
+  .pill[data-tip] { cursor: help; }
+  .pill[data-tip]:focus-visible { outline: 1px solid var(--link); outline-offset: 2px; }
+  .tip { position: fixed; z-index: 10; max-width: 290px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2);
+    border-radius: 8px; padding: 8px 11px; font-size: 12.5px; font-weight: 400; line-height: 1.45; white-space: normal;
+    box-shadow: 0 10px 28px rgba(0,0,0,.45); pointer-events: none; }
+  .avatar { color: var(--muted); }
+
+  .empty { color: var(--muted); background: var(--panel); border: 1px dashed var(--line-2); border-radius: var(--radius); padding: 28px; text-align: center; margin: 0; }
+  h2.group { font-size: 12px; font-weight: 600; color: var(--muted); margin: 30px 0 10px; text-transform: none; display: flex; align-items: center; gap: 8px; }
+  h2.group:first-child { margin-top: 0; }
+  h2.group .c { color: var(--faint); font-weight: 500; }
+  .btn { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text); font: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: 7px;
+    cursor: pointer; white-space: nowrap; display: inline-block; }
+  .btn:hover { border-color: var(--muted); text-decoration: none; }
+
+  ol.pending { list-style: none; margin: 0; padding: 0; counter-reset: p; }
+  ol.pending li { counter-increment: p; display: flex; gap: 14px; align-items: baseline; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  ol.pending li:last-child { border-bottom: 0; }
+  ol.pending li::before { content: counter(p); flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+    font-size: 12px; font-weight: 600; background: var(--panel-2); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-2); transform: translateY(-1px); }
+  ol.pending .t { flex: 1; }
+  ol.pending .state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  ol.pending .state.bad { color: var(--bad); } ol.pending .state.warn { color: var(--warn); }
+  ol.pending li { position: relative; }
+  ol.pending .btn.x { flex: none; padding: 0 8px; font-size: 16px; line-height: 22px; color: var(--muted); background: none; border-color: transparent;
+    opacity: 0; transition: opacity .1s; align-self: center; }
+  ol.pending li:hover .btn.x, ol.pending .btn.x:focus-visible { opacity: 1; }
+  ol.pending .btn.x:hover { color: var(--bad); border-color: var(--line-2); }
+  dialog p.note { margin-top: 12px; font-size: 13px; }
+
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 14px; padding: 26px 28px;
+    width: min(620px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(5,6,8,.65); backdrop-filter: blur(2px); }
+  dialog h2 { font-size: 17px; margin: 0 0 4px; font-weight: 650; line-height: 1.4; }
+  dialog .meta { color: var(--muted); font-size: 13px; margin-bottom: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  dialog h3 { font-size: 11.5px; color: var(--faint); font-weight: 600; margin: 20px 0 6px; text-transform: uppercase; letter-spacing: .05em; }
+  dialog p, dialog ol { margin: 0; } dialog ol { padding-left: 20px; } dialog li { margin: 5px 0; }
+  dialog h3 + pre { margin-top: 0; }
+  dialog pre { white-space: pre-wrap; font: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 14px 16px; margin: 12px 0 0;
+    max-height: 55vh; overflow: auto; }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap; }
+  .actions .main, .btn.main { border-color: rgba(156,184,232,.5); color: var(--link); background: var(--link-bg); }
+  .btn:disabled { opacity: .4; cursor: default; border-color: var(--line-2); }
+
+  td.acts .stack { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  td.acts .btn { text-align: left; }
+  .err { color: var(--bad); font-size: 12px; margin-top: 8px; white-space: normal; max-width: 220px; }
+  dialog.wide { width: min(900px, calc(100vw - 32px)); }
+  dialog textarea { width: 100%; min-height: 96px; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 12px 14px; font: inherit; }
+  dialog textarea:focus { outline: none; border-color: var(--line-2); }
+  .cmt { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; margin-top: 16px; background: var(--bg); }
+  .cmt .file { font: 500 12.5px/1.4 ui-monospace, "SF Mono", Menlo, monospace; padding: 9px 12px; background: var(--panel-2);
+    border-bottom: 1px solid var(--line); color: var(--muted); }
+  .cmt .file a { color: var(--text); }
+  .cmt .code { overflow-x: auto; }
+  table.diff { font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; width: 100%; }
+  table.diff td { padding: 0 10px; border: 0; white-space: pre; vertical-align: top; background: none; }
+  table.diff td.ln { color: var(--faint); text-align: right; width: 1%; user-select: none; padding: 0 6px; }
+  table.diff tr.add td { background: rgba(127,191,143,.11); }
+  table.diff tr.del td { background: rgba(224,138,138,.11); }
+  table.diff tr.hit td.ln { color: var(--muted); }
+  table.diff tr.hunk td { color: var(--faint); background: rgba(156,184,232,.06); }
+  .cmt .note { padding: 12px 14px; border-top: 1px solid var(--line); background: var(--panel); }
+  .cmt .note p { margin: 0 0 8px; } .cmt .note p:last-child { margin-bottom: 0; }
+  .cmt code { font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; background: rgba(255,255,255,.06); padding: 1px 5px; border-radius: 4px; }
+  .cmt pre.block { white-space: pre; overflow-x: auto; font: 12.5px/1.55 ui-monospace, "SF Mono", Menlo, monospace; margin: 0 0 8px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; max-height: none; }
+  .cmt .sugg { font-size: 11.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; margin: 4px 0; }
+  .cmt pre.block.sugg-code { background: rgba(127,191,143,.08); }
+
+  @media (max-width: 760px) {
+    body { display: block; }
+    nav { width: auto; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 12px; flex-direction: row;
+      overflow-x: auto; gap: 4px; background: var(--panel); }
+    nav .brand, nav .date, nav .foot { display: none; }
+    nav button.item { width: auto; white-space: nowrap; margin: 0; }
+    main { padding: 24px 16px; }
+  }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+
+<script type="application/json" id="run-data">
+{
+ "date": "Wednesday, November 18",
+ "reviews": [
+  {
+   "pr": {
+    "t": "core#15921",
+    "h": "#"
+   },
+   "message": "LGTM",
+   "status": "clean",
+   "title": "Skip expired rewards in the cart widget",
+   "assignee": "Candido Sales Gomes",
+   "created": "2026-11-16"
+  },
+  {
+   "pr": {
+    "t": "admin#10944",
+    "h": "#"
+   },
+   "message": "LGTM",
+   "status": "clean",
+   "title": "Live preview for cart widget colors",
+   "assignee": "Lucas Lima",
+   "created": "2026-11-16"
+  },
+  {
+   "pr": {
+    "t": "core#15918",
+    "h": "#"
+   },
+   "message": "Hey Lucas! Left one comment on the retry, it redoes accounts that already finished.",
+   "status": "commented",
+   "title": "Retry the VIP backfill per account",
+   "assignee": "Lucas Lima",
+   "created": "2026-11-16"
+  },
+  {
+   "pr": {
+    "t": "babelfish#240",
+    "h": "#"
+   },
+   "message": "LGTM",
+   "status": "clean",
+   "title": "Japanese plural for points",
+   "assignee": "Polly",
+   "created": "2026-11-16"
+  },
+  {
+   "pr": {
+    "t": "extensions#2003",
+    "h": "#"
+   },
+   "message": "Hey Candido! The new selector breaks the drawer on Dawn 15, see the comment.",
+   "status": "commented",
+   "title": "Cart drawer selector for Dawn 15",
+   "assignee": "Candido Sales Gomes",
+   "created": "2026-11-16"
+  }
+ ],
+ "merges": [
+  {
+   "pr": {
+    "t": "core#15899",
+    "h": "#"
+   },
+   "reason": "rspec is red (3 of 8 jobs)",
+   "title": "Skip expired rewards in the cart widget",
+   "assignee": "Mariano González",
+   "created": "2026-11-16"
+  },
+  {
+   "pr": {
+    "t": "admin#10931",
+    "h": "#"
+   },
+   "reason": "Stacked on another PR, merge that one first",
+   "title": "Live preview for cart widget colors",
+   "assignee": "Mariano González",
+   "created": "2026-11-16"
+  }
+ ],
+ "tickets": [
+  {
+   "ticket": {
+    "t": "POI-311",
+    "h": "#"
+   },
+   "assignee": "You",
+   "pr": {
+    "t": "core#15930",
+    "h": "#"
+   },
+   "space": "Points history twice",
+   "title": "Points history shows pending points twice",
+   "found": "Pending points are counted once by the order job and again by the history page.",
+   "steps": [
+    "Review core#15930.",
+    "Take it out of draft if it looks good."
+   ],
+   "basis": "POI-273 had the same double count and was fixed the same way.",
+   "summary": "Customers see their pending points listed twice in their points history.",
+   "created": "2026-11-17"
+  },
+  {
+   "ticket": {
+    "t": "POI-309",
+    "h": "#"
+   },
+   "assignee": "Alex Hurst",
+   "pr": null,
+   "space": null,
+   "title": "Landing page logo upload ignores SVG",
+   "found": "Uploads only accept PNG and JPG. Adding SVG needs a size limit first.",
+   "steps": [
+    "Decide the largest SVG we accept.",
+    "Answer the question in its session."
+   ],
+   "basis": "For POI-262 (header image size) Christian set the limit and the squad built it after.",
+   "summary": "Merchants can't upload an SVG logo to the landing page, only PNG or JPG.",
+   "created": "2026-11-16"
+  },
+  {
+   "ticket": {
+    "t": "POI-307",
+    "h": "#"
+   },
+   "assignee": "-",
+   "pr": null,
+   "space": null,
+   "title": "Edit Date button in English for zh-TW",
+   "found": "Our zh-TW text is right. The merchant's theme overrides it.",
+   "steps": [
+    "Tell MX it comes from the theme.",
+    "Close the ticket."
+   ],
+   "basis": "POI-241 was the same theme override; Candido answered MX and closed it.",
+   "summary": "The Edit Date button shows in English for a store in Traditional Chinese.",
+   "created": "2026-11-13"
+  },
+  {
+   "ticket": {
+    "t": "POI-306",
+    "h": "#"
+   },
+   "assignee": "-",
+   "pr": null,
+   "space": null,
+   "title": "Merchant wants a better VIP migration",
+   "found": "A wish list with no concrete change.",
+   "steps": [
+    "Hand it to Christian to scope."
+   ],
+   "basis": "Feature requests like POI-230 went to Christian first.",
+   "summary": "A merchant wants an easier way to move customers into the new VIP tiers.",
+   "created": "2026-11-12"
+  }
+ ],
+ "support": [
+  {
+   "kind": "Reply",
+   "thread": {
+    "t": "Widget missing with Rebuy cart",
+    "h": "#"
+   },
+   "ticket": null,
+   "problem": "The cart widget does not show for a merchant using the Rebuy cart.",
+   "text": "Hey Cole! Rebuy swaps out the theme's cart drawer, same as Giftship did, so our widget has nowhere to show up. I'll open a ticket to add support for it.\n\n@Linear create a task for points squad",
+   "open": {
+    "t": "Open in Slack",
+    "h": "#"
+   },
+   "channel": "#product-feedback-cart-redeem",
+   "created": "2026-11-16"
+  },
+  {
+   "kind": "Update",
+   "thread": {
+    "t": "Japanese wording, Plus merchant",
+    "h": "#"
+   },
+   "ticket": {
+    "t": "POI-287",
+    "h": "#"
+   },
+   "problem": "A Plus merchant reported 8 Japanese strings with wrong wording. Ullas asked when the rest ship.",
+   "text": "Hey Ullas! 5 of the 8 strings are live. The other 3 ship this week, I'll ping you here when they do.",
+   "open": {
+    "t": "Open in Slack",
+    "h": "#"
+   },
+   "channel": "#product-feedback-translations",
+   "created": "2026-11-16"
+  },
+  {
+   "kind": "Closing",
+   "thread": {
+    "t": "Cart redeem on Dawn 15",
+    "h": "#"
+   },
+   "ticket": {
+    "t": "POI-290",
+    "h": "#"
+   },
+   "problem": "The cart redeem widget did not show on stores using the Dawn 15 theme.",
+   "text": "Hi Lisa, this is fixed and live in production. The widget now shows on Dawn 15 too, screenshot attached.",
+   "open": {
+    "t": "Open in Slack",
+    "h": "#"
+   },
+   "after": {
+    "t": "Then move POI-290 to Done",
+    "h": "#"
+   },
+   "channel": "#product-feedback-cart-redeem",
+   "created": "2026-11-16"
+  }
+ ],
+ "linear": [
+  {
+   "kind": "Update",
+   "ticket": {
+    "t": "POI-281",
+    "h": "https://linear.app/smile/issue/POI-281"
+   },
+   "title": "Rewards panel shows English labels on a German storefront",
+   "created": "2026-11-14",
+   "problem": "The rewards panel shows its labels in English on a German storefront. Lisa asked in Linear when the fix ships.",
+   "text": "Hey Lisa! The fix is in core#16120, waiting on review. Once it's merged it ships the same day, and I'll post here when it's live.",
+   "open": {
+    "t": "Open in Linear",
+    "h": "https://linear.app/smile/issue/POI-281"
+   },
+   "after": null
+  },
+  {
+   "kind": "Ready for Done",
+   "ticket": {
+    "t": "POI-285",
+    "h": "#"
+   },
+   "title": "Remove the Facebook share rate limit task",
+   "created": "2026-11-16",
+   "problem": null,
+   "text": null,
+   "open": null,
+   "after": {
+    "t": "Move POI-285 to Done",
+    "h": "#"
+   }
+  },
+  {
+   "kind": "Ongoing",
+   "ticket": {
+    "t": "POI-288",
+    "h": "https://linear.app/smile/issue/POI-288"
+   },
+   "title": "Show points expiry date in the rewards panel",
+   "created": "2026-11-12",
+   "problem": null,
+   "text": null,
+   "open": null,
+   "after": null,
+   "state": "In Review",
+   "pr": {
+    "t": "core#16134",
+    "h": "#"
+   }
+  }
+ ],
+ "pending": [
+  {
+   "title": "Reply to Ullas on POI-251",
+   "ref": {
+    "t": "POI-251",
+    "h": "#"
+   },
+   "state": "overdue since Nov 17",
+   "tone": "bad"
+  },
+  {
+   "title": "Check the VIP backfill finished",
+   "ref": null,
+   "state": "due tomorrow",
+   "tone": "warn"
+  },
+  {
+   "title": "Ask Christian about the SVG limit",
+   "ref": null,
+   "state": "",
+   "tone": ""
+  }
+ ],
+ "slack_inbox": [
+  {
+   "time": "11:42",
+   "seen": false,
+   "type": "Message",
+   "from": "Ullas Mohaya",
+   "where": {
+    "t": "#product-feedback-translations",
+    "h": "#"
+   },
+   "summary": "Ullas asks which of the 8 Japanese fixes in POI-251 were done, so he can answer the merchant."
+  },
+  {
+   "time": "10:11",
+   "seen": null,
+   "type": "Thread reply",
+   "from": "Lucas Lima",
+   "where": {
+    "t": "#squad-points",
+    "h": "#"
+   },
+   "summary": "Bill asks the squad to test and merge his three PRs for Shopify's new network access rule before Dec 1, and asks Lucas to own it.",
+   "reply": "The squad will look at them today."
+  }
+ ]
+}
+</script>
+
+<script>
+(function () {
+  var RUN = JSON.parse(document.getElementById("run-data").textContent);
+  var nav = document.getElementById("nav"), main = document.getElementById("main"), dlg = document.getElementById("dlg");
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function anchor(text, href, cls) { var a = el("a", cls || null, text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; }
+  function link(l, cls) { if (!l) return el("span", "muted", "-"); return anchor(l.t, l.h, cls); }
+  function ref(l) { return link(l, "ref"); }
+
+  // Turns POI-123 and core#15925 inside plain text into links. Repos are written without the smile- prefix.
+  var PLAIN_REPOS = ["infrastructure-live", "infrastructure-modules", "engineering", "jarvis", "ember-shopify-polaris", "renovate-config",
+    "k8s-smile-core", "dev-docs", "internal-docs", "rfcs", "representable", "paperdragon"];
+  function repoName(r) {
+    if (r === "extensions") return "smile-shopify-app-extensions";
+    if (r.indexOf("smile-") === 0 || PLAIN_REPOS.indexOf(r) >= 0) return r;
+    return "smile-" + r;
+  }
+  var REF = /\b([A-Z][A-Z0-9]{1,5}-\d+)\b|\b([a-z][a-z0-9-]*)#(\d+)\b/g;
+  var NOT_TICKETS = /^(UTF|ISO|SHA|RFC|WCAG|ES|TLS|HTTP|CVE)-/;
+  function linkify(text) {
+    var f = document.createDocumentFragment(); if (text == null) return f;
+    var s = String(text), last = 0, m;
+    REF.lastIndex = 0;
+    while ((m = REF.exec(s))) {
+      var href = null;
+      if (m[1] && !NOT_TICKETS.test(m[1])) href = "https://linear.app/smile/issue/" + m[1];
+      else if (m[2]) href = "https://github.com/smile-io/" + repoName(m[2]) + "/pull/" + m[3];
+      if (!href) continue;
+      if (m.index > last) f.appendChild(document.createTextNode(s.slice(last, m.index)));
+      f.appendChild(anchor(m[0], href, "ref"));
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) f.appendChild(document.createTextNode(s.slice(last)));
+    return f;
+  }
+  function rich(tag, cls, text) { var e = el(tag, cls); e.appendChild(linkify(text)); return e; }
+
+  function table(heads) {
+    var card = el("div", "card"), w = card.appendChild(el("div", "wrap")), t = w.appendChild(el("table"));
+    var tr = t.appendChild(el("thead")).appendChild(el("tr"));
+    heads.forEach(function (h) { tr.appendChild(el("th", null, h)); });
+    return { wrap: card, t: t.appendChild(el("tbody")) };
+  }
+  function cell(tr, content, cls) {
+    var c = tr.appendChild(el("td", cls));
+    if (content instanceof Node) c.appendChild(content); else c.appendChild(linkify(content));
+    return c;
+  }
+  function titleLink(text, l) { return l && l.h && l.h !== "#" ? anchor(text, l.h) : document.createTextNode(text); }
+  function ago(iso) {
+    if (!iso) return "-";
+    var d = new Date(iso + "T00:00:00"), now = new Date(); now.setHours(0, 0, 0, 0);
+    var n = Math.round((now - d) / 86400000);
+    return n <= 0 ? "today" : n === 1 ? "1 day ago" : n + " days ago";
+  }
+  function button(text, fn, cls) { var b = el("button", "btn" + (cls ? " " + cls : ""), text); b.type = "button"; b.onclick = fn; return b; }
+  // Slack never turns pasted "<@U…>" text into a mention, and a pasted "@handle" only when that
+  // person happens to be in the client's cache. So a reply goes on the clipboard twice: as plain
+  // text, with each "<@U…>" written as its @handle, and as "slack/texty", the Quill delta Slack
+  // itself copies, where a mention carries the user id. Slack pastes the delta and ignores the
+  // plain text; every other app (Linear included) gets the plain text.
+  var MENTIONS = { U01CHKZJGUF: "@christian", U09AW6GDRAA: "@alex.hurst" };
+  Object.keys(RUN.mentions || {}).forEach(function (id) { MENTIONS[id] = RUN.mentions[id]; });
+  function mentionLabel(id) { return MENTIONS[id] || "@" + id; }
+  function plainText(text) { return text.replace(/<@([A-Z0-9]+)>/g, function (m, id) { return mentionLabel(id); }); }
+  function slackDelta(text) {
+    var ops = [], inCode = false;
+    function push(insert, attrs) { var o = { insert: insert }; if (attrs) o.attributes = attrs; ops.push(o); }
+    function inline(s) {
+      var re = /<@([A-Z0-9]+)>|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s<>]+)|\*\*([^*\n]+)\*\*|~~([^~\n]+)~~|(?<![\w*])\*([^*\n]+)\*(?![\w*])|(?<!\w)_([^_\n]+)_(?!\w)/g;
+      var at = 0, m;
+      while ((m = re.exec(s))) {
+        if (m.index > at) push(s.slice(at, m.index));
+        if (m[1]) push(mentionLabel(m[1]), { slackmention: { id: m[1], label: mentionLabel(m[1]), mention: false, unverified: false } });
+        else if (m[2]) push(m[2], { code: true });
+        else if (m[3]) push(m[3], { link: m[4] });
+        else if (m[5]) push(m[5]);
+        else if (m[6]) push(m[6], { bold: true });
+        else if (m[7]) push(m[7], { strike: true });
+        else push(m[8] || m[9], { italic: true });
+        at = re.lastIndex;
+      }
+      if (at < s.length) push(s.slice(at));
+    }
+    text.split("\n").forEach(function (line) {
+      if (/^```/.test(line)) { inCode = !inCode; return; }
+      if (inCode) { if (line) push(line); push("\n", { "code-block": true }); return; }
+      var m, attrs = null;
+      if ((m = /^>\s?(.*)$/.exec(line))) { line = m[1]; attrs = { blockquote: true }; }
+      else if ((m = /^\s*[-*•]\s+(.*)$/.exec(line))) { line = m[1]; attrs = { list: "bullet" }; }
+      else if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(line))) { line = m[1]; attrs = { list: "ordered" }; }
+      inline(line);
+      push("\n", attrs);
+    });
+    return { ops: ops };
+  }
+  // Copies at once, inside the click, so a tab opened next cannot steal the focus first.
+  function writeClipboard(text) {
+    var plain = plainText(text), delta = JSON.stringify(slackDelta(text)), ok = false;
+    function onCopy(e) { e.clipboardData.setData("text/plain", plain); e.clipboardData.setData("slack/texty", delta); e.preventDefault(); ok = true; }
+    document.addEventListener("copy", onCopy, true);
+    var ta = (dlg.open ? dlg : document.body).appendChild(el("textarea")); ta.value = plain; ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.removeEventListener("copy", onCopy, true); ta.remove();
+    if (!ok && navigator.clipboard) navigator.clipboard.writeText(plain);
+  }
+  function copy(text, b) {
+    writeClipboard(text);
+    b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500);
+  }
+  function copyNow(text) { writeClipboard(text); }
+  function openDialog(build) { dlg.replaceChildren(); dlg.className = ""; build(dlg); dlg.showModal(); }
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+  function empty(s, text) { s.appendChild(el("p", "empty", text)); }
+
+  // What each Type pill means, shown on hover. Support rows answer in Slack, Linear rows in Linear.
+  var KIND_TIPS = {
+    support: {
+      "Reply": "A new bug report or question from MX. The draft answers it, or asks one question when the post is too vague to look into.",
+      "Update": "MX asked for news on your ticket and its fix is not fully in production yet. The draft says where it is, its PR and what is left.",
+      "Closing": "Every PR of your ticket is in production and nobody told the thread yet. The draft says what was fixed and what was not, with the PR."
+    },
+    linear: {
+      "Update": "Someone asked for news on the ticket in Linear and its fix is not fully in production yet. The draft comment says where it is.",
+      "Closing": "The fix is in production and someone asked for it in Linear. The draft comment says what was fixed and what was not.",
+      "Ready for Done": "Every PR is in production and nobody is waiting on it, but the ticket is not Done in Linear. Nothing to post, just move it.",
+      "Ongoing": "A ticket assigned to you that is in progress in Linear. Nothing to do today, it is here so you see all your ongoing work."
+    }
+  };
+  function kindPill(r) {
+    var p = el("span", "pill kind", r.kind), tip = (KIND_TIPS[r.channel ? "support" : "linear"] || {})[r.kind];
+    if (tip) { p.dataset.tip = tip; p.tabIndex = 0; }
+    return p;
+  }
+  var tipBox = el("div", "tip");
+  function showTip(e) {
+    var t = e.target.closest && e.target.closest("[data-tip]"); if (!t) return;
+    if (e.type === "focusin" && !t.matches(":focus-visible")) return;
+    tipBox.textContent = t.dataset.tip;
+    (dlg.open ? dlg : document.body).appendChild(tipBox);
+    var r = t.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+    var left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    var top = r.bottom + 8 + h > window.innerHeight ? r.top - h - 8 : r.bottom + 8;
+    tipBox.style.left = left + "px"; tipBox.style.top = top + "px";
+  }
+  function hideTip(e) { if (e.target.closest && e.target.closest("[data-tip]")) tipBox.remove(); }
+  document.addEventListener("mouseover", showTip); document.addEventListener("focusin", showTip);
+  document.addEventListener("mouseout", hideTip); document.addEventListener("focusout", hideTip);
+  dlg.addEventListener("close", function () { tipBox.remove(); });
+
+  var sections = [
+    { id: "reviews", title: "Reviews", count: RUN.reviews.length, render: function (s) {
+      if (!RUN.reviews.length) return empty(s, "No PRs waiting on your review.");
+      // Two tables: PRs by people, then dependency updates (Renovate, Dependabot).
+      [["Pull requests", RUN.reviews.filter(function (r) { return !isRenovate(r); })],
+       ["Renovate", RUN.reviews.filter(isRenovate)]].forEach(function (g) {
+        if (!g[1].length) return;
+        var h = s.appendChild(el("h2", "group", g[0])); h.appendChild(el("span", "c", String(g[1].length)));
+        var x = table(["PR", "Created", "Title", "Assignee", "Message", "Comments", "Actions"]);
+        g[1].forEach(function (r) {
+          var tr = x.t.appendChild(el("tr"));
+          cell(tr, ref(r.pr), "nw"); cell(tr, ago(r.created), "nw muted"); cell(tr, titleLink(r.title || "", r.pr), "title"); cell(tr, shortNames(r.assignee), "nw muted"); cell(tr, r.message, "muted text");
+          var n = r.comments ? r.comments.length : 0;
+          cell(tr, n ? button(n === 1 ? "1 comment" : n + " comments", function () { showComments(r); }) : el("span", "muted", "-"), "nw");
+          reviewActions(cell(tr, "", "nw acts"), r);
+        });
+        s.appendChild(x.wrap);
+      });
+    }},
+    { id: "merges", title: "Merge status", count: RUN.merges.length, render: function (s) {
+      if (!RUN.merges.length) return empty(s, "Everything merged fine.");
+      var x = table(["PR", "Created", "Title", "Assignee", "Why it was not merged"]);
+      RUN.merges.forEach(function (r) {
+        var tr = x.t.appendChild(el("tr"));
+        cell(tr, ref(r.pr), "nw"); cell(tr, ago(r.created), "nw muted"); cell(tr, titleLink(r.title || "", r.pr), "title"); cell(tr, shortNames(r.assignee), "nw muted"); cell(tr, r.reason, "muted text");
+      });
+      s.appendChild(x.wrap);
+    }},
+    { id: "tickets", title: "Triage tickets", count: RUN.tickets.length, render: function (s) {
+      if (!RUN.tickets.length) return empty(s, "No new Triage tickets.");
+      var x = table(["Ticket", "Created", "Summary", "Assignee", "PR", ""]);
+      RUN.tickets.forEach(function (r) {
+        var tr = x.t.appendChild(el("tr"));
+        cell(tr, ref(r.ticket), "nw"); cell(tr, ago(r.created), "nw muted"); cell(tr, r.summary || r.title || "", "text");
+        cell(tr, shortNames(r.assignee), "nw muted"); cell(tr, r.pr ? ref(r.pr) : el("span", "muted", "-"), "nw");
+        cell(tr, button("Recommendation", function () { showTicket(r); }), "nw right");
+      });
+      s.appendChild(x.wrap);
+    }},
+    { id: "support", title: "Support threads",
+      sub: "Slack messages from MX that expect a reply from you, one list per channel: cart-redeem, landing-page and translations. Each one has a reply ready to copy: an answer to a new question, an update when MX asks for news, or a closing message when the fix is in production. Feature requests, and threads Christian or the squad already took, are not listed. Linear comments are in the Linear section.",
+      count: RUN.support.length, render: function (s) {
+      if (!RUN.support.length) return empty(s, "Nothing to answer today.");
+      var order = ["#product-feedback-cart-redeem", "#product-feedback-landing-page", "#product-feedback-translations"];
+      RUN.support.forEach(function (r) { if (order.indexOf(r.channel) < 0) order.push(r.channel); });
+      order.forEach(function (ch) {
+        var rows = RUN.support.filter(function (r) { return r.channel === ch; });
+        if (!rows.length) return;
+        var h = s.appendChild(el("h2", "group", ch)); h.appendChild(el("span", "c", String(rows.length)));
+        var x = table(["Type", "Created", "Thread", "Ticket", ""]);
+        rows.forEach(function (r) {
+          var tr = x.t.appendChild(el("tr"));
+          cell(tr, kindPill(r), "nw");
+          cell(tr, ago(r.created), "nw muted");
+          cell(tr, r.thread ? link(r.thread) : el("span", "muted", "-"));
+          cell(tr, r.ticket ? ref(r.ticket) : el("span", "muted", "-"), "nw");
+          var c = cell(tr, "", "nw right");
+          if (r.text) c.appendChild(button("Reply", function () { showReply(r); }));
+          else if (r.after) c.appendChild(link(r.after, "btn"));
+        });
+        s.appendChild(x.wrap);
+      });
+    }},
+    { id: "linear", title: "Linear",
+      sub: "All your ongoing tickets in Linear. First the ones that need a move from you: a comment to post when someone asked there for news or for the closing, or a ticket already in production to move to Done. Then every other ticket of yours in progress.",
+      count: (RUN.linear || []).length, render: function (s) {
+      var rows = RUN.linear || [];
+      if (!rows.length) return empty(s, "No ongoing tickets in Linear.");
+      var x = table(["Type", "Created", "Ticket", "Title", "State", "PR", ""]);
+      rows.forEach(function (r) {
+        var tr = x.t.appendChild(el("tr"));
+        cell(tr, kindPill(r), "nw");
+        cell(tr, ago(r.created), "nw muted");
+        cell(tr, r.ticket ? ref(r.ticket) : el("span", "muted", "-"), "nw");
+        cell(tr, titleLink(r.title || "", r.ticket), "title");
+        cell(tr, r.state || "-", "nw muted");
+        cell(tr, r.pr ? ref(r.pr) : el("span", "muted", "-"), "nw");
+        var c = cell(tr, "", "nw right");
+        if (r.text) c.appendChild(button("Comment", function () { showReply(r); }));
+        else if (r.after) c.appendChild(link(r.after, "btn"));
+      });
+      s.appendChild(x.wrap);
+    }},
+    { id: "pending", title: "Pending list", count: function () { return RUN.pending.length + inboxLeft().filter(function (m) { return m.seen === false; }).length; },
+      render: function (s) {
+      if (!RUN.pending.length) empty(s, "Nothing pending.");
+      function list(items) {
+        var card = s.appendChild(el("div", "card")), ol = card.appendChild(el("ol", "pending"));
+        items.forEach(function (p) {
+          var li = ol.appendChild(el("li")), t = li.appendChild(el("span", "t"));
+          if (p.ref) t.appendChild(link({ t: p.title, h: p.ref.h })); else t.appendChild(linkify(p.title));
+          if (p.error) t.appendChild(el("div", "err", p.error));
+          if (p.state) li.appendChild(el("span", "state " + (p.tone || ""), p.state));
+          // Todo file entries only: the × removes the entry from the list, the way /todo-list does.
+          if (p.heading) {
+            var x = li.appendChild(button("\u00d7", function () { removeTodo(p); }, "x"));
+            x.title = "Remove from the todo list"; x.setAttribute("aria-label", "Remove from the todo list");
+          }
+        });
+      }
+      var mine = RUN.pending.filter(function (p) { return p.source !== "slack"; });
+      var saved = RUN.pending.filter(function (p) { return p.source === "slack"; });
+      if (mine.length) {
+        var t = s.appendChild(el("h2", "group", "Todo list")); t.appendChild(el("span", "c", String(mine.length)));
+        list(mine);
+      }
+      if (saved.length) {
+        var h = s.appendChild(el("h2", "group", "Slack To-dos")); h.appendChild(el("span", "c", String(saved.length)));
+        list(saved);
+      }
+      // Messages by people in my starred Slack channels since 16:00 of my previous working day, newest first. Older reports have no "slack_inbox" key and skip the list.
+      if (RUN.slack_inbox) {
+        var inbox = inboxLeft(), gone = RUN.slack_inbox.length - inbox.length;
+        var unseen = inbox.filter(function (m) { return m.seen === false; }).length;
+        var since = RUN.slack_since ? "since " + RUN.slack_since : "today";
+        var sh = s.appendChild(el("h2", "group", "Slack " + since));
+        sh.appendChild(el("span", "c", unseen ? unseen + " new of " + inbox.length : String(inbox.length)));
+        if (!inbox.length) {
+          empty(s, gone ? "All dismissed." : "Nobody wrote in your starred channels " + since + ".");
+          return bringBack(s, gone);
+        }
+        var x = table(["Time", "From", "Channel", ""]);
+        inbox.forEach(function (m) {
+          var tr = x.t.appendChild(el("tr", "click" + (m.seen ? " seen" : "")));
+          cell(tr, m.time || "-", "nw muted");
+          cell(tr, m.from || "-", "nw");
+          cell(tr, link(m.where), "nw");
+          var c = cell(tr, button("Summary", function () { showSlack(m); }), "acts");
+          var dx = c.appendChild(button("\u00d7", function () { dismissSlack(m); }, "x"));
+          dx.title = "Dismiss"; dx.setAttribute("aria-label", "Dismiss");
+          tr.addEventListener("click", function (e) { if (!e.target.closest("a, button")) showSlack(m); });
+        });
+        s.appendChild(x.wrap);
+        bringBack(s, gone);
+      }
+    }}
+  ];
+
+  function showTicket(r) {
+    openDialog(function (d) {
+      d.appendChild(el("h2", null, r.title));
+      var meta = d.appendChild(el("div", "meta"));
+      meta.appendChild(ref(r.ticket));
+      if (r.pr) meta.appendChild(ref(r.pr));
+      if (r.created) meta.appendChild(el("span", null, "Created " + ago(r.created)));
+      if (r.summary) { d.appendChild(el("h3", null, "Problem")); d.appendChild(rich("p", null, r.summary)); }
+      d.appendChild(el("h3", null, "What we found")); d.appendChild(rich("p", null, r.found));
+      d.appendChild(el("h3", null, "What to do"));
+      var ol = d.appendChild(el("ol")); (r.steps || []).forEach(function (st) { ol.appendChild(rich("li", null, st)); });
+      d.appendChild(el("h3", null, "Why")); d.appendChild(rich("p", null, r.basis));
+      var a = d.appendChild(el("div", "actions"));
+      a.appendChild(button("Close", function () { d.close(); }));
+      var prompt = "Let's talk about this recommendation from today's daily run.\n\nTicket: " + r.ticket.t + " (" + r.ticket.h + ")\n" + r.title +
+        (r.summary ? "\n\nProblem: " + r.summary : "") + "\nWhat we found: " + r.found + "\nWhat to do: " + (r.steps || []).join(" ") + "\nWhy: " + r.basis;
+      var talk = el("a", "btn main", "Talk about it with Claude");
+      talk.href = "dailyrun://chat?space=" + encodeURIComponent(r.space || "Home") + "&name=" + encodeURIComponent(r.ticket.t) + "&prompt=" + encodeURIComponent(prompt);
+      a.appendChild(talk);
+    });
+  }
+  function showReply(r) {
+    openDialog(function (d) {
+      d.appendChild(el("h2", null, r.thread ? r.thread.t : (r.title || r.ticket.t)));
+      var meta = d.appendChild(el("div", "meta"));
+      meta.appendChild(kindPill(r)).removeAttribute("tabindex");
+      if (r.ticket) meta.appendChild(ref(r.ticket));
+      if (r.problem) { d.appendChild(el("h3", null, "Problem")); d.appendChild(rich("p", null, r.problem)); }
+      d.appendChild(el("h3", null, r.channel ? "Reply" : "Comment"));
+      d.appendChild(rich("pre", null, plainText(r.text)));
+      var a = d.appendChild(el("div", "actions"));
+      a.appendChild(button("Close", function () { d.close(); }));
+      if (r.open) {
+        var go = a.appendChild(link(r.open, "btn main"));
+        go.textContent = "Copy & " + r.open.t.charAt(0).toLowerCase() + r.open.t.slice(1);
+        go.title = "Copies the reply and opens the thread: paste it with \u2318V";
+        go.addEventListener("click", function () { copyNow(r.text); });
+      } else { var cb = button("Copy", function () { copy(r.text, cb); }); a.appendChild(cb); }
+      if (r.after) a.appendChild(link(r.after, "btn"));
+    });
+  }
+
+  function removeTodo(p) {
+    openDialog(function (d) {
+      d.appendChild(el("h2", null, "Remove from the todo list?"));
+      d.appendChild(rich("p", null, p.title));
+      d.appendChild(el("p", "muted note", "The whole entry is deleted from personal-todo.MD. A copy goes to ~/daily-run/todo-removed.md. An entry with a reminder opens /todo-list in Herdr instead, so the reminder goes too."));
+      var a = d.appendChild(el("div", "actions"));
+      a.appendChild(button("Cancel", function () { d.close(); }));
+      var go = a.appendChild(button("Remove", function () {
+        go.disabled = true; go.textContent = "Removing...";
+        location.href = "dailyrun://todo-remove?file=" + encodeURIComponent(decodeURIComponent(location.pathname)) + "&heading=" + encodeURIComponent(p.heading);
+        waitForFile("Removing...");
+      }, "main"));
+    });
+  }
+  // The × on a Slack row hides it, here and in every later report that lists the same message. It only touches
+  // this browser's localStorage (keyed by the message's permalink), never Slack or the file, so the refresh keeps it.
+  var DISMISS_KEY = "dailyrun-slack-dismissed";
+  function dismissedSlack() {
+    try { return JSON.parse(localStorage.getItem(DISMISS_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function saveDismissed(d) {
+    var month = Date.now() - 30 * 864e5;
+    Object.keys(d).forEach(function (k) { if (d[k] < month) delete d[k]; });
+    try { localStorage.setItem(DISMISS_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+  function slackKey(m) { return m.where && m.where.h && m.where.h !== "#" ? m.where.h : [m.time, m.from, m.where && m.where.t, m.summary].join("|"); }
+  var DISMISSED = dismissedSlack();
+  function inboxLeft() { return (RUN.slack_inbox || []).filter(function (m) { return !DISMISSED[slackKey(m)]; }); }
+  function dismissSlack(m) {
+    DISMISSED[slackKey(m)] = Date.now(); saveDismissed(DISMISSED); rerender("pending");
+  }
+  function bringBack(s, n) {
+    if (!n) return;
+    var p = s.appendChild(el("p", "undo", n + " dismissed \u00b7 "));
+    p.appendChild(button("Bring back", function () {
+      (RUN.slack_inbox || []).forEach(function (m) { delete DISMISSED[slackKey(m)]; });
+      saveDismissed(DISMISSED); rerender("pending");
+    })).className = "";
+  }
+
+  function showSlack(m) {
+    openDialog(function (d) {
+      d.appendChild(el("h2", null, (m.where ? m.where.t : "Slack") + (m.from ? " · " + m.from : "")));
+      var meta = d.appendChild(el("div", "meta"));
+      meta.appendChild(el("span", null, m.time || ""));
+      meta.appendChild(el("span", "pill " + (m.seen === false ? "kind" : ""), m.seen === true ? "Seen" : m.seen === false ? "New" : "Seen: unknown"));
+      if (m.reply) {
+        d.appendChild(el("h3", null, "Thread")); d.appendChild(rich("p", null, m.summary));
+        d.appendChild(el("h3", null, "Reply from " + (m.from || "someone"))); d.appendChild(rich("p", "reply", m.reply));
+      } else { d.appendChild(el("h3", null, "Message")); d.appendChild(rich("p", null, m.summary)); }
+      var a = d.appendChild(el("div", "actions"));
+      a.appendChild(button("Close", function () { d.close(); }));
+      if (m.where && m.where.h && m.where.h !== "#") { var go = a.appendChild(link(m.where, "btn main")); go.textContent = "Open in Slack"; }
+    });
+  }
+
+  // Renovate and Dependabot PRs go in their own table. The run sets "renovate"; older reports fall back on the title.
+  function isRenovate(r) {
+    if (typeof r.renovate === "boolean") return r.renovate;
+    return /^(chore\(deps\):\s*)?(update|pin|lock file maintenance|bump)\b/i.test(r.title || "");
+  }
+
+  // Assignees by first name ("Candido"), plus the last name's initial when two people share it ("Lucas L.", "Lucas A.").
+  // People outside this page who share a first name with someone on it are listed here.
+  var SAME_FIRST_NAME = ["Lucas Lima", "Lucas Arante"];
+  var everyone = SAME_FIRST_NAME.slice();
+  ["reviews", "merges", "tickets"].forEach(function (k) {
+    (RUN[k] || []).forEach(function (r) { String(r.assignee || "").split(/,\s*/).forEach(function (n) { if (n) everyone.push(n.trim()); }); });
+  });
+  function shortName(full) {
+    var parts = full.trim().split(/\s+/); if (parts.length < 2) return full;
+    var first = parts[0], initial = first + " " + parts[parts.length - 1].charAt(0) + ".";
+    var others = everyone.filter(function (o) { return o !== full && o.split(/\s+/)[0] === first && o.split(/\s+/).length > 1; });
+    if (!others.length) return first;
+    var clash = others.some(function (o) { var p = o.split(/\s+/); return p[p.length - 1].charAt(0) === parts[parts.length - 1].charAt(0); });
+    return clash ? full : initial;
+  }
+  function shortNames(s) {
+    if (!s || s === "-" || s === "You") return s || "-";
+    return s.split(/,\s*/).map(shortName).join(", ");
+  }
+
+  // A pending inline comment, shown the way GitHub shows it: the last lines of its diff hunk, then the comment.
+  function hunkLines(c) {
+    var rows = [], oldN = 0, newN = 0;
+    String(c.hunk || "").split("\n").forEach(function (line) {
+      var h = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+      if (h) { oldN = +h[1]; newN = +h[2]; rows.push({ kind: "hunk", text: line }); return; }
+      if (line.charAt(0) === "\\") return;
+      var k = line.charAt(0) === "+" ? "add" : line.charAt(0) === "-" ? "del" : "ctx";
+      rows.push({ kind: k, text: line, o: k === "add" ? "" : oldN, n: k === "del" ? "" : newN });
+      if (k !== "add") oldN++; if (k !== "del") newN++;
+    });
+    var body = rows.filter(function (x) { return x.kind !== "hunk"; });
+    var from = c.start ? body.findIndex(function (x) { return x.n === c.start || x.o === c.start; }) : -1;
+    var shown = from >= 0 ? body.slice(from) : body.slice(-4);
+    if (shown.length < body.length) shown.unshift({ kind: "hunk", text: rows[0] && rows[0].kind === "hunk" ? rows[0].text : "…" });
+    return shown;
+  }
+  function inlineMd(p, text) {
+    String(text).split(/(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<!\w)_[^_\n]+_(?!\w))/).forEach(function (part) {
+      if (!part) return;
+      if (/^`.*`$/.test(part)) p.appendChild(el("code", null, part.slice(1, -1)));
+      else if (/^\*\*.*\*\*$/.test(part)) p.appendChild(el("strong", null, part.slice(2, -2)));
+      else if (/^_.*_$/.test(part)) p.appendChild(el("em", null, part.slice(1, -1)));
+      else p.appendChild(linkify(part));
+    });
+  }
+  function markdown(box, text) {
+    String(text || "").split(/(```[^\n]*\n[\s\S]*?```)/).forEach(function (chunk) {
+      var f = /^```([^\n]*)\n([\s\S]*?)\n?```$/.exec(chunk);
+      if (f) {
+        if (f[1].trim() === "suggestion") box.appendChild(el("div", "sugg", "Suggested change"));
+        box.appendChild(el("pre", "block" + (f[1].trim() === "suggestion" ? " sugg-code" : ""), f[2]));
+        return;
+      }
+      chunk.split(/\n{2,}/).forEach(function (para) { if (para.trim()) inlineMd(box.appendChild(el("p")), para.trim()); });
+    });
+  }
+  function showComments(r) {
+    openDialog(function (d) {
+      d.classList.add("wide");
+      d.appendChild(el("h2", null, r.title || r.pr.t));
+      var meta = d.appendChild(el("div", "meta")); meta.appendChild(ref(r.pr));
+      meta.appendChild(el("span", null, r.comments.length === 1 ? "1 pending comment" : r.comments.length + " pending comments"));
+      r.comments.forEach(function (c) {
+        var box = d.appendChild(el("div", "cmt")), file = box.appendChild(el("div", "file"));
+        file.appendChild(anchor(c.path, r.pr.h + "/files", null));
+        file.appendChild(document.createTextNode(c.start && c.start !== c.line ? "  lines " + c.start + "–" + c.line : c.line ? "  line " + c.line : ""));
+        if (c.hunk) {
+          var t = box.appendChild(el("div", "code")).appendChild(el("table", "diff"));
+          hunkLines(c).forEach(function (x) {
+            var tr = t.appendChild(el("tr", x.kind + (x.n === c.line ? " hit" : "")));
+            if (x.kind === "hunk") { var hc = tr.appendChild(el("td", null, x.text)); hc.colSpan = 3; return; }
+            tr.appendChild(el("td", "ln", String(x.o))); tr.appendChild(el("td", "ln", String(x.n))); tr.appendChild(el("td", null, x.text));
+          });
+        }
+        markdown(box.appendChild(el("div", "note")), c.body);
+      });
+      var a = d.appendChild(el("div", "actions"));
+      a.appendChild(button("Close", function () { d.close(); }));
+      a.appendChild(anchor("Open on GitHub", r.pr.h + "/files", "btn main"));
+    });
+  }
+
+  // The Actions column. Every button asks first, then hands the PR to dailyrun://review (open-chat.py), which submits
+  // the review with gh. Only approve or comment: requesting changes is never offered.
+  var ACTIONS = {
+    "approve": { label: "Approve with comments", go: "Approve",
+      what: function (n) { return "Submits your pending review as an approval, with its " + (n === 1 ? "comment" : n + " comments") + "."; } },
+    "comment": { label: "Send comments", go: "Send comments",
+      what: function (n) { return "Submits your pending review with its " + (n === 1 ? "comment" : n + " comments") + ". The PR is not approved."; } },
+    "approve-only": { label: "Approve without comments", go: "Approve",
+      what: function (n) { return "Approves the PR with this message only." + (n ? " Your " + (n === 1 ? "drafted comment is" : n + " drafted comments are") + " deleted." : ""); } }
+  };
+  function reviewActions(c, r) {
+    var n = r.comments ? r.comments.length : null, st = c.appendChild(el("div", "stack"));
+    Object.keys(ACTIONS).forEach(function (k) {
+      var b = st.appendChild(button(ACTIONS[k].label, function () { showAction(r, k); }, k === "approve-only" && r.status === "clean" ? "main" : null));
+      if (k !== "approve-only" && n === 0) { b.disabled = true; b.title = "No pending comments on this PR"; }
+    });
+    if (r.error) c.appendChild(el("div", "err", r.error));
+  }
+  function showAction(r, k) {
+    var act = ACTIONS[k], n = r.comments ? r.comments.length : 0;
+    openDialog(function (d) {
+      d.appendChild(el("h2", null, act.label));
+      var meta = d.appendChild(el("div", "meta")); meta.appendChild(ref(r.pr)); meta.appendChild(el("span", null, r.title || ""));
+      d.appendChild(el("p", "muted", act.what(n)));
+      d.appendChild(el("h3", null, "Message"));
+      var ta = d.appendChild(el("textarea"));
+      ta.value = k === "approve-only" && r.status !== "clean" ? "LGTM" : (r.message || "");
+      var a = d.appendChild(el("div", "actions"));
+      a.appendChild(button("Cancel", function () { d.close(); }));
+      var go = a.appendChild(button(act.go, function () {
+        go.disabled = true; go.textContent = "Sending...";
+        location.href = "dailyrun://review?file=" + encodeURIComponent(decodeURIComponent(location.pathname)) + "&pr=" + encodeURIComponent(r.pr.h) +
+          "&action=" + k + "&body=" + encodeURIComponent(ta.value.trim());
+        waitForFile("Sending...");
+      }, "main"));
+    });
+  }
+
+  nav.appendChild(el("div", "brand", "Daily run"));
+  nav.appendChild(el("div", "date", RUN.date));
+  var buttons = {}, secs = {};
+  sections.forEach(function (x, i) {
+    var b = nav.appendChild(el("button", "item")); b.type = "button";
+    b.appendChild(el("span", "idx", String(i + 1))); b.appendChild(el("span", "label", x.title));
+    var count = typeof x.count === "function" ? x.count() : x.count;
+    x.n = b.appendChild(el("span", "n" + (count ? "" : " zero"), String(count)));
+    b.onclick = function () { show(x.id); history.replaceState(null, "", "#" + x.id); };
+    buttons[x.id] = b;
+    var s = main.appendChild(el("section")), head = s.appendChild(el("div", "head")), h1 = head.appendChild(el("h1"));
+    h1.appendChild(el("span", "num", (i + 1) + ".")); h1.appendChild(document.createTextNode(x.title));
+    if (x.sub) s.appendChild(el("p", "sub", x.sub));
+    var body = s.appendChild(el("div", "body"));
+    x.body = body; x.render(body); secs[x.id] = s;
+  });
+  function rerender(id) {
+    var x = sections.filter(function (y) { return y.id === id; })[0];
+    x.body.replaceChildren(); x.render(x.body);
+    if (typeof x.count === "function") { var n = x.count(); x.n.textContent = String(n); x.n.className = "n" + (n ? "" : " zero"); }
+  }
+  var foot = nav.appendChild(el("div", "foot"));
+  var rb = foot.appendChild(el("button", "refresh")); rb.type = "button";
+  rb.appendChild(el("span", "ico", "↻")); var rl = rb.appendChild(el("span", null, "Refresh"));
+  rb.title = "Re-read GitHub (and Linear, when its key is set) and drop what you already handled";
+  rb.onclick = function () {
+    location.href = "dailyrun://refresh?file=" + encodeURIComponent(decodeURIComponent(location.pathname));
+    waitForFile("Refreshing...");
+  };
+  var updated = foot.appendChild(el("div", "updated", RUN.refreshed ? "Updated at " + RUN.refreshed : ""));
+
+  // A dailyrun:// handler rewrites this file, and nothing tells the page when it is done (Chrome's "Open
+  // DailyRunChat?" prompt and gh can take any time). So the page reloads every 2 seconds until its run-data
+  // differs from what it was at the click, for up to two minutes. The wait survives reloads in sessionStorage.
+  var WAIT_KEY = "dailyrun-wait:" + location.pathname;
+  function fingerprint() {
+    var s = document.getElementById("run-data").textContent, h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return s.length + ":" + h;
+  }
+  function storage(fn) { try { return fn(window.sessionStorage); } catch (e) { return null; } }
+  function busy(text) { rb.classList.add("busy"); rl.textContent = text; }
+  function waitForFile(text) {
+    storage(function (s) { s.setItem(WAIT_KEY, JSON.stringify({ was: fingerprint(), since: Date.now(), text: text })); });
+    busy(text);
+    setTimeout(function () { location.reload(); }, 2000);
+  }
+  var wait = null;
+  try { wait = JSON.parse(storage(function (s) { return s.getItem(WAIT_KEY); }) || "null"); } catch (e) {}
+  if (wait) {
+    if (wait.was !== fingerprint()) storage(function (s) { s.removeItem(WAIT_KEY); });
+    else if (Date.now() - wait.since > 120000) {
+      storage(function (s) { s.removeItem(WAIT_KEY); });
+      updated.textContent = "No change after 2 minutes. Did the handler open?";
+    } else { busy(wait.text || "Updating..."); setTimeout(function () { location.reload(); }, 2000); }
+  }
+  function show(id) {
+    if (!secs[id]) id = sections[0].id;
+    sections.forEach(function (x) { secs[x.id].classList.toggle("on", x.id === id); buttons[x.id].classList.toggle("on", x.id === id); });
+  }
+  show(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

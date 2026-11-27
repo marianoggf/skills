@@ -1,0 +1,5 @@
+interface:
+  display_name: "Hand over"
+  short_description: "Write a handoff and start the agent that takes over"
+policy:
+  allow_implicit_invocation: false

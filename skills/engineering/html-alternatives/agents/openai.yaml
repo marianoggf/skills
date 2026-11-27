@@ -1,0 +1,5 @@
+interface:
+  display_name: "html alternatives"
+  short_description: "N design options on a copy of the real UI, switched with a picker bar"
+policy:
+  allow_implicit_invocation: true

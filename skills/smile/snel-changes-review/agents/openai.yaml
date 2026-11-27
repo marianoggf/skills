@@ -1,0 +1,5 @@
+interface:
+  display_name: "snel changes review"
+  short_description: "A snel page where reviewers accept or reject each change"
+policy:
+  allow_implicit_invocation: false

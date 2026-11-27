@@ -1,0 +1,5 @@
+interface:
+  display_name: "Take over"
+  short_description: "Continue the work in a handoff document"
+policy:
+  allow_implicit_invocation: false

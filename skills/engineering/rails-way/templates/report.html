@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rails-Way Scorecard — {{UNIT}}</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ground: #EEF1F6;
+    --panel: #F7F9FC;
+    --text: #1A2233;
+    --muted: #5C6679;
+    --accent: #3D5A80;
+    --accent-2: #8A93A6;
+    --rule: #D3DAE6;
+    --rule-strong: #B7C0D2;
+    --good: #2E8B61;
+    --sound: #5E9E4E;
+    --thin: #C99529;
+    --drifting: #D2702F;
+    --anti: #C8453F;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #14171F;
+      --panel: #1B1F2A;
+      --text: #D8DEEA;
+      --muted: #97A0B2;
+      --accent: #7FA8D9;
+      --accent-2: #6B7488;
+      --rule: #2A3040;
+      --rule-strong: #3A4252;
+      --good: #46B07E;
+      --sound: #7CC162;
+      --thin: #E0B24A;
+      --drifting: #E68A4E;
+      --anti: #E0635C;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font: 16px/1.7 var(--sans);
+    padding-bottom: 6rem;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* ── Masthead ─────────────────────────────────────────── */
+  .masthead {
+    border-top: 4px solid var(--accent);
+    padding: 2.6rem 0 1.4rem;
+    margin-bottom: .5rem;
+  }
+  .eyebrow {
+    font: 600 .72rem/1.4 var(--mono);
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    margin: 0 0 .7rem;
+  }
+  .unit {
+    font: 600 1.95rem/1.2 var(--mono);
+    letter-spacing: -.01em;
+    margin: 0;
+    word-break: break-word;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem .5rem;
+    margin-top: 1.3rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--rule);
+    font: 600 .68rem/1 var(--mono);
+    letter-spacing: .04em;
+  }
+  .legend .lk {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    align-self: center;
+    margin-right: .2rem;
+  }
+
+  /* band chips — the one bold element, used by the legend and the render pass */
+  .chip {
+    display: inline-block;
+    padding: .12em .5em;
+    border-radius: 999px;
+    font: 600 .82em/1.4 var(--mono);
+    letter-spacing: .02em;
+    color: #fff;
+    white-space: nowrap;
+  }
+  @media (prefers-color-scheme: dark) { .chip { color: #14171F; } }
+  .chip-good     { background: var(--good); }
+  .chip-sound    { background: var(--sound); }
+  .chip-thin     { background: var(--thin); }
+  .chip-drifting { background: var(--drifting); }
+  .chip-anti     { background: var(--anti); }
+
+  /* score token — tinted text, not a chip, so it stays scannable in tables */
+  .score { font-family: var(--mono); font-weight: 700; }
+  .score-good     { color: var(--good); }
+  .score-sound    { color: var(--sound); }
+  .score-thin     { color: var(--thin); }
+  .score-drifting { color: var(--drifting); }
+  .score-anti     { color: var(--anti); }
+
+  /* ── Rendered markdown ────────────────────────────────── */
+  #rendered { animation: rise .5s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #rendered { animation: none; } }
+
+  #rendered h1 {
+    font: 700 1.6rem/1.25 var(--sans);
+    letter-spacing: -.01em;
+    margin: 2.2rem 0 1rem;
+    padding: 1rem 1.1rem;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+  }
+  #rendered h2 {
+    font: 650 1.28rem/1.3 var(--sans);
+    margin: 2.6rem 0 .9rem;
+    padding-left: .7rem;
+    border-left: 3px solid var(--accent);
+  }
+  #rendered h3 { font: 600 1.05rem/1.4 var(--sans); margin: 1.8rem 0 .6rem; }
+  #rendered p { margin: .8rem 0; }
+  #rendered a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  #rendered strong { font-weight: 650; }
+  #rendered hr { border: 0; border-top: 1px solid var(--rule); margin: 2.2rem 0; }
+
+  #rendered code {
+    font: .88em/1.5 var(--mono);
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
+    padding: .1em .38em;
+    border-radius: 4px;
+  }
+  #rendered pre {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+  #rendered pre code { background: none; padding: 0; font-size: .85rem; }
+
+  #rendered blockquote {
+    margin: 1rem 0;
+    padding: .5rem 1rem;
+    border-left: 3px solid var(--rule-strong);
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+    color: var(--muted);
+    border-radius: 0 6px 6px 0;
+  }
+  #rendered ul, #rendered ol { margin: .7rem 0; padding-left: 1.4rem; }
+  #rendered li { margin: .3rem 0; }
+  #rendered li::marker { color: var(--accent-2); }
+
+  /* score table — sticky head, zebra, mono cells */
+  .tbl-scroll { overflow-x: auto; margin: 1.1rem 0; border: 1px solid var(--rule); border-radius: 8px; }
+  #rendered table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  #rendered th, #rendered td { padding: .55rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+  #rendered thead th {
+    position: sticky; top: 0;
+    background: var(--panel);
+    font: 600 .72rem/1.3 var(--mono);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 2px solid var(--rule-strong);
+  }
+  #rendered tbody tr:nth-child(even) { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+  #rendered tbody tr:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  footer.meta {
+    margin-top: 3.5rem; padding-top: 1.2rem;
+    border-top: 1px solid var(--rule);
+    font: .78rem/1.6 var(--mono);
+    color: var(--accent-2);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <p class="eyebrow">Rails-Way Scorecard</p>
+    <h1 class="unit">{{UNIT}}</h1>
+    <div class="legend">
+      <span class="lk">Bands</span>
+      <span class="chip chip-good">good 9</span>
+      <span class="chip chip-sound">sound 7</span>
+      <span class="chip chip-thin">thin 5</span>
+      <span class="chip chip-drifting">drifting 3</span>
+      <span class="chip chip-anti">anti-pattern 0</span>
+    </div>
+  </header>
+
+  <main id="rendered">Rendering…</main>
+
+  <footer class="meta">
+    Rails-Way scorecard · DDD › Clean Architecture › Clean Code · source markdown embedded in this file.
+  </footer>
+</div>
+
+<!-- SOURCE OF TRUTH for other agent sessions: the full rails-way scorecard markdown lives here.
+     Replace this entire block's contents with the scorecard markdown (the step-6 template).
+     Escape any literal </script> inside the markdown as <\/script>. -->
+<script type="text/markdown" id="scorecard-source">
+{{SCORECARD_MARKDOWN}}
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  // ── Minimal, dependency-free Markdown renderer (offline; covers the subset
+  //    the scorecard uses: headings, fenced code, GFM tables, blockquotes,
+  //    lists, hr, and inline code/bold/italic/links). ──────────────────────
+  function esc(s) { return s.replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+
+  function inline(s) {
+    var codes = [];
+    s = s.replace(/`([^`]+)`/g, function (_, c) { codes.push(c); return "⟦" + (codes.length - 1) + "⟧"; });
+    s = esc(s);
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<em>$2</em>");
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" rel="noopener">$1</a>');
+    s = s.replace(/⟦(\d+)⟧/g, function (_, i) { return "<code>" + esc(codes[+i]) + "</code>"; });
+    return s;
+  }
+
+  function render(src) {
+    var lines = src.replace(/\r\n?/g, "\n").split("\n");
+    var out = [], i = 0;
+
+    function isTableSep(l) { return /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/.test(l) && l.indexOf("-") > -1; }
+    function cells(l) { return l.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map(function (c) { return inline(c.trim()); }); }
+
+    while (i < lines.length) {
+      var l = lines[i];
+
+      if (/^\s*$/.test(l)) { i++; continue; }
+
+      // fenced code
+      var fence = l.match(/^\s*```(.*)$/);
+      if (fence) {
+        var buf = []; i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) { buf.push(lines[i]); i++; }
+        i++;
+        out.push("<pre><code>" + esc(buf.join("\n")) + "</code></pre>");
+        continue;
+      }
+
+      // heading
+      var h = l.match(/^(#{1,6})\s+(.*)$/);
+      if (h) { var n = h[1].length; out.push("<h" + n + ">" + inline(h[2].replace(/\s+#+\s*$/, "")) + "</h" + n + ">"); i++; continue; }
+
+      // hr
+      if (/^\s*([-_*])(\s*\1){2,}\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+
+      // table
+      if (l.indexOf("|") > -1 && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        var head = cells(l); i += 2;
+        var rows = [];
+        while (i < lines.length && lines[i].indexOf("|") > -1 && !/^\s*$/.test(lines[i])) { rows.push(cells(lines[i])); i++; }
+        var t = '<div class="tbl-scroll"><table><thead><tr>';
+        head.forEach(function (c) { t += "<th>" + c + "</th>"; });
+        t += "</tr></thead><tbody>";
+        rows.forEach(function (r) { t += "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; });
+        out.push(t + "</tbody></table></div>");
+        continue;
+      }
+
+      // blockquote
+      if (/^\s*>/.test(l)) {
+        var q = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) { q.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
+        out.push("<blockquote>" + render(q.join("\n")) + "</blockquote>");
+        continue;
+      }
+
+      // lists
+      if (/^\s*[-*+]\s+/.test(l)) {
+        var ul = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { ul.push("<li>" + inline(lines[i].replace(/^\s*[-*+]\s+/, "")) + "</li>"); i++; }
+        out.push("<ul>" + ul.join("") + "</ul>");
+        continue;
+      }
+      if (/^\s*\d+\.\s+/.test(l)) {
+        var ol = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) { ol.push("<li>" + inline(lines[i].replace(/^\s*\d+\.\s+/, "")) + "</li>"); i++; }
+        out.push("<ol>" + ol.join("") + "</ol>");
+        continue;
+      }
+
+      // paragraph
+      var p = [];
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,6})\s/.test(lines[i]) && !/^\s*```/.test(lines[i]) && !/^\s*>/.test(lines[i]) && !/^\s*[-*+]\s+/.test(lines[i]) && !/^\s*\d+\.\s+/.test(lines[i])) { p.push(lines[i]); i++; }
+      out.push("<p>" + inline(p.join("\n")) + "</p>");
+    }
+    return out.join("\n");
+  }
+
+  // ── Band color-coding pass. Deliberately conservative so band WORDS are only
+  //    treated as ratings where they really are one — NOT inside prose or a
+  //    filename like `domain-events-good.md`. A band word is chipped only when:
+  //      (a) it is the whole content of a text node (a table "Band" cell), or
+  //      (b) it is immediately glued to a score, e.g. "drifting 3/10".
+  //    Standalone "N/10" scores are always tinted by value. ─────────────────
+  function bandFromScore(n) {
+    if (n >= 8.5) return "good";
+    if (n >= 6.5) return "sound";
+    if (n >= 4.5) return "thin";
+    if (n >= 2.5) return "drifting";
+    return "anti";
+  }
+  function bandClass(word) { return word.toLowerCase() === "anti-pattern" ? "anti" : word.toLowerCase(); }
+  function chip(word) { var s = document.createElement("span"); s.className = "chip chip-" + bandClass(word); s.textContent = word; return s; }
+  function scoreSpan(text, n) { var s = document.createElement("span"); s.className = "score score-" + bandFromScore(n); s.textContent = text; return s; }
+
+  var BAND_ONLY = /^\s*(anti-pattern|drifting|sound|good|thin)\s*$/i;
+  // group 1 band + 2 separator + 3 banded-score; or group 4 standalone score
+  var TOKEN = /\b(anti-pattern|drifting|sound|good|thin)(\s+)(\d+(?:\.\d+)?\s*\/\s*10)\b|\b(\d+(?:\.\d+)?\s*\/\s*10)\b/gi;
+
+  function colorize(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        var v = node.nodeValue;
+        if (!v) return NodeFilter.FILTER_REJECT;
+        var p = node.parentNode;
+        while (p && p !== root) {
+          var t = p.nodeName;
+          if (t === "CODE" || t === "PRE" || t === "A" || (p.classList && p.classList.contains("chip"))) return NodeFilter.FILTER_REJECT;
+          p = p.parentNode;
+        }
+        TOKEN.lastIndex = 0; // global regex: reset before each test or lastIndex leaks across nodes
+        return (BAND_ONLY.test(v) || TOKEN.test(v)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    var targets = [], n;
+    while ((n = walker.nextNode())) targets.push(n);
+
+    targets.forEach(function (node) {
+      var text = node.nodeValue;
+
+      // (a) whole-node band word — a table "Band" cell
+      var only = text.match(BAND_ONLY);
+      if (only) { node.parentNode.replaceChild(chip(only[1]), node); return; }
+
+      // (b)/(c) banded scores and standalone scores
+      var frag = document.createDocumentFragment(), last = 0, m;
+      TOKEN.lastIndex = 0;
+      while ((m = TOKEN.exec(text))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        if (m[1]) {
+          frag.appendChild(chip(m[1]));
+          frag.appendChild(document.createTextNode(m[2]));
+          frag.appendChild(scoreSpan(m[3], parseFloat(m[3])));
+        } else {
+          frag.appendChild(scoreSpan(m[4], parseFloat(m[4])));
+        }
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+
+  var src = document.getElementById("scorecard-source").textContent;
+  var host = document.getElementById("rendered");
+  try {
+    host.innerHTML = render(src);
+    colorize(host);
+  } catch (e) {
+    host.innerHTML = "<pre>" + src.replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }) + "</pre>";
+  }
+})();
+</script>
+</body>
+</html>

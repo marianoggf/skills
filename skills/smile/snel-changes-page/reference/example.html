@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Widget Placement: changes since Nov 23</title>
+<style>
+:root {
+  --bg: #f1f1f1; --surface: #ffffff; --fg: #1a1a1a; --muted: #616161; --border: #e3e3e3;
+  --btn: #303030; --btn-fg: #ffffff; --focus: #005bd3;
+  --warn-bg: #ffeb78; --warn-fg: #4f4700;
+  --ok-bg: #affebf; --ok-fg: #014b40; --ok-dot: #29845a;
+  --info-bg: #e0f0ff; --info-fg: #00527c;
+  --code-bg: #f3f3f3; --chip: #ebebeb; --crit: #c70a24; --crit-btn: #c70a24; --modal-head: #f7f7f7; --cue: rgb(77 163 255 / 85%); --cue-glow: rgb(77 163 255 / 40%);
+  --font: -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161616; --surface: #222222; --fg: #ececec; --muted: #a3a3a3; --border: #3a3a3a;
+  --btn: #ececec; --btn-fg: #1a1a1a; --focus: #5c9cff;
+  --warn-bg: #4d4300; --warn-fg: #ffe56b;
+  --ok-bg: #0c3b2e; --ok-fg: #8af0b0; --ok-dot: #3fb27f;
+  --info-bg: #0d2b40; --info-fg: #9fd3ff;
+  --code-bg: #2d2d2d; --chip: #333333; --crit: #ff8a8a; --crit-btn: #d4283a; --modal-head: #2a2a2a; --cue: rgb(130 190 255 / 90%); --cue-glow: rgb(110 180 255 / 45%); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #161616; --surface: #222222; --fg: #ececec; --muted: #a3a3a3; --border: #3a3a3a;
+  --btn: #ececec; --btn-fg: #1a1a1a; --focus: #5c9cff;
+  --warn-bg: #4d4300; --warn-fg: #ffe56b;
+  --ok-bg: #0c3b2e; --ok-fg: #8af0b0; --ok-dot: #3fb27f;
+  --info-bg: #0d2b40; --info-fg: #9fd3ff;
+  --code-bg: #2d2d2d; --chip: #333333; --crit: #ff8a8a; --crit-btn: #d4283a; --modal-head: #2a2a2a; --cue: rgb(130 190 255 / 90%); --cue-glow: rgb(110 180 255 / 45%); color-scheme: dark }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 24px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 24px; }
+h1 { font-size: 22px; margin: 0; text-wrap: balance; }
+h2 { font-size: 13px; margin: 8px 0 -8px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+h3 { font-size: 16px; margin: 0; text-wrap: balance; }
+h4 { font-size: 13px; margin: 0; }
+p { margin: 0; }
+a { color: var(--focus); }
+.lede { color: var(--muted); max-width: 72ch; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.entry > p.why { max-width: 72ch; }
+.why { display: grid; gap: 8px; max-width: 72ch; }
+.why p, .why ul, .why ol { margin: 0; }
+.why ul, .why ol { padding-left: 20px; display: grid; gap: 4px; }
+.why .was, .why .now { font-weight: 650; margin-right: 4px; }
+.why .was { color: var(--no); }
+.why .now { color: var(--yes); }
+.why .note { color: var(--muted); font-size: 13px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 8px; background: var(--info-bg); color: var(--info-fg); margin-right: 8px; vertical-align: 2px; }
+.tag.fix { background: var(--ok-bg); color: var(--ok-fg); }
+.tag.open { background: var(--warn-bg); color: var(--warn-fg); }
+.muted { color: var(--muted); }
+.pr { font-size: 13px; color: var(--muted); }
+code { font-family: var(--mono); font-size: 12.5px; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.legend { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.legend .sw { display: inline-block; width: 22px; height: 14px; border-radius: 5px; box-shadow: 0 0 0 2px var(--cue), 0 0 8px 2px var(--cue-glow); }
+.tag.review { background: var(--chip); color: var(--fg); }
+.callout { border: 1px solid color-mix(in srgb, var(--warn-fg) 35%, transparent); border-left: 4px solid #e0b400; background: color-mix(in srgb, var(--warn-bg) 35%, var(--surface)); border-radius: 8px; padding: 10px 14px; max-width: 76ch; display: grid; gap: 8px; }
+.scenario { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 4px 4px 10px; border: 1px solid var(--border); border-radius: 12px; }
+.scenario .seg-label { font-weight: 600; color: var(--fg); }
+
+/* Controls */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; color: var(--fg); font: inherit; font-weight: 550; padding: 5px 14px; border-radius: 8px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.seg-label { font-size: 13px; color: var(--muted); }
+.linkbtn { background: none; border: 0; color: var(--fg); text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; padding: 4px; }
+.sim { font-size: 13px; padding: 6px 10px; border-radius: 8px; background: var(--code-bg); }
+.sim.bad { background: var(--warn-bg); color: var(--warn-fg); }
+.sim.good { background: var(--ok-bg); color: var(--ok-fg); }
+.stage { display: grid; gap: 10px; min-width: 0; }
+/* Click hint: a soft light-blue glow that pulses slowly; it stays, without the pulse, under reduced motion. */
+.stage .cue.cue { box-shadow: 0 0 0 2px var(--cue), 0 0 10px 3px var(--cue-glow); animation: cue 2.4s ease-in-out infinite; border-radius: 8px; }
+@keyframes cue {
+  0%, 100% { box-shadow: 0 0 0 2px var(--cue), 0 0 6px 1px var(--cue-glow); }
+  50% { box-shadow: 0 0 0 3px var(--cue), 0 0 16px 6px var(--cue-glow); }
+}
+.tax.cue { border-radius: 4px; cursor: pointer; }
+.badge.bump { animation: bump .9s ease-out; }
+@keyframes bump { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* Admin mock */
+.mock { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: grid; gap: 8px; min-width: 0; box-shadow: 0 1px 0 var(--border); }
+.mock-bg { background: var(--bg); border-radius: 12px; padding: 12px; min-width: 0; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.title-row h4 { font-size: 14px; }
+.badge { display: inline-block; font-size: 12px; font-weight: 550; padding: 2px 8px; border-radius: 8px; white-space: nowrap; background: var(--chip); color: var(--fg); }
+.badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.list { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.list .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 12px 14px; }
+.list .row + .row, .list .foot { border-top: 1px solid var(--border); }
+.list .row .acts { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; justify-content: flex-end; }
+.list .row .q { grid-column: 1 / -1; }
+.mock .sim { margin: 0; }
+.list .foot { padding: 8px 10px; display: grid; gap: 8px; }
+.where { font-size: 13px; }
+.ic { width: 20px; height: 20px; flex: none; display: block; }
+.ic.ok { color: var(--ok-dot); }
+.ic.dash { color: var(--muted); }
+.btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 5px 12px; cursor: pointer; white-space: nowrap; border: 1px solid transparent; min-height: 28px; }
+.btn.primary { background: var(--btn); color: var(--btn-fg); box-shadow: inset 0 -1px 0 rgba(0,0,0,.35); }
+.btn.secondary { background: var(--surface); color: var(--fg); border-color: var(--border); box-shadow: 0 1px 0 var(--border); }
+.btn:disabled { background: var(--chip); color: var(--muted); border-color: transparent; box-shadow: none; cursor: default; }
+.btn.inert { cursor: default; }
+.btn.critical { background: var(--crit-btn); color: #fff; box-shadow: inset 0 -1px 0 rgba(0,0,0,.3); }
+.modal-host { position: relative; }
+.modal-host.open { min-height: 330px; }
+.backdrop { position: absolute; inset: 0; border-radius: 12px; background: rgb(0 0 0 / 50%); display: grid; place-items: center; padding: 16px; z-index: 2; animation: fade .15s ease-out; }
+.modal { width: min(420px, 100%); background: var(--surface); color: var(--fg); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / 35%); overflow: hidden; display: grid; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--border); background: var(--modal-head); }
+.modal-head h4 { font-size: 14px; }
+.modal-body { padding: 16px; font-size: 13px; }
+.modal-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+@keyframes fade { from { opacity: 0; } }
+.icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 8px; color: var(--muted); cursor: pointer; padding: 0; }
+.icon-btn:hover { background: var(--chip); color: var(--fg); }
+.icon-btn svg { width: 18px; height: 18px; }
+.tert { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 13px; font-weight: 550; padding: 4px 6px; border-radius: 8px; }
+.tert svg { width: 16px; height: 16px; }
+.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px var(--focus); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.stage .cue.flash { animation: cue 2.4s ease-in-out infinite; }
+.adv { display: grid; gap: 14px; padding: 4px 6px 6px; }
+.adv-group { display: grid; gap: 6px; }
+.field { display: grid; gap: 4px; font-size: 13px; min-width: 0; }
+.field input, .field select { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--fg); min-width: 0; width: 100%; height: 32px; }
+.field input { font-family: var(--mono); }
+.field input::placeholder { color: var(--muted); opacity: .8; }
+.fields-old { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
+.fields-new { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) auto 28px; gap: 8px; align-items: start; }
+.fields-new .cell { padding-top: 24px; }
+@media (max-width: 480px) {
+  .fields-old { grid-template-columns: 1fr; }
+  .fields-new { grid-template-columns: minmax(0, 1fr) auto 28px; }
+  .fields-new .field.sel { grid-column: 1 / -1; }
+  .fields-new .cell { padding-top: 22px; }
+}
+.confirm { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; font-size: 13px; }
+.confirm .actions { display: flex; gap: 8px; }
+.hint { font-size: 13px; color: var(--muted); }
+.setting { display: grid; gap: 10px; }
+.setting .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.switch .track { width: 32px; height: 20px; border-radius: 10px; background: var(--btn); position: relative; flex: none; }
+.switch .track::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--btn-fg); top: 3px; right: 3px; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.option { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.option ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.option .mock { padding: 14px; }
+.divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* Storefront mock: a merchant's store keeps its own light look */
+.browser { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #e9e9ec; min-width: 0; }
+.chrome { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #dedee3; color: #555; font-size: 12px; }
+.chrome .dots { display: inline-flex; gap: 5px; }
+.chrome .dots i { width: 9px; height: 9px; border-radius: 50%; background: #c4c4cc; display: block; }
+.chrome .url { flex: 1; min-width: 0; background: #f6f6f8; border-radius: 6px; padding: 3px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.store { background: #ffffff; color: #121212; position: relative; overflow: hidden; font-family: var(--font); }
+.store-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #ececec; font-size: 13px; }
+.store-head .logo { font-weight: 700; letter-spacing: .02em; }
+.store-head nav { display: flex; gap: 14px; color: #555; }
+.store-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; padding: 18px 18px 22px; align-items: start; }
+.store-body h5 { grid-column: 1 / -1; margin: 0; font-size: 20px; font-weight: 500; }
+.items { display: grid; gap: 12px; }
+.item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.item .img { width: 44px; height: 44px; border-radius: 6px; background: #ececef; }
+.item .sub { color: #707070; font-size: 12px; }
+.summary { display: grid; gap: 8px; font-size: 13px; position: relative; }
+.total { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.tax { color: #707070; font-size: 12px; display: block; }
+.checkout { background: #121212; color: #fff; border: 0; border-radius: 4px; padding: 11px; font: inherit; font-weight: 600; width: 100%; }
+@media (max-width: 560px) { .store-body { grid-template-columns: 1fr; } .store-head nav { display: none; } }
+.picked { position: relative; z-index: 1; border-radius: 4px; box-shadow: 0 0 0 2px #fff, 0 0 0 5px #6e56ff, 0 0 0 9999px rgb(10 10 20 / 18%); }
+/* The picker's in-theme preview (preview.ts) */
+.preview { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 10px 14px; margin: 6px 0; border: 1.5px dashed color-mix(in srgb, #6e56ff 70%, #121212); border-radius: 10px; background: color-mix(in srgb, #6e56ff 6%, transparent); font-size: 14px; position: relative; z-index: 1; animation: pin 220ms cubic-bezier(.2,.8,.2,1) both; }
+.preview .pi, .rc .pi { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, #121212 8%, transparent); }
+.preview .t { font-weight: 600; }
+.preview .tg { grid-column: 1 / -1; margin-top: 6px; color: #6e56ff; font: 600 11px/1.3 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+@keyframes pin { from { opacity: 0; transform: translateY(-4px); } }
+/* The real widget, collapsed, for a shopper who isn't logged in */
+.rc { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 16px; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, #121212 14%, transparent); font-size: 14px; }
+.rc .t { font-weight: 600; }
+.rc .login { border: 1px solid #121212; border-radius: 4px; padding: 4px 10px; font-size: 12px; font-weight: 600; background: transparent; color: #121212; }
+.rc svg.chev { width: 14px; height: 14px; }
+
+/* Placement Picker toolbar (pickerStyles.ts): always dark */
+.phone { width: min(360px, 100%); margin: 0 auto; border-radius: 28px; padding: 10px; background: #1c1c20; box-shadow: 0 0 0 1px var(--border); }
+.phone .browser { border-radius: 18px; border: 0; }
+.phone .store-body { grid-template-columns: 1fr; padding: 14px; gap: 14px; }
+.phone .store-head nav { display: none; }
+.phone .pk-slot { padding: 10px 8px 12px; }
+.phone .pk { gap: 6px; padding: 8px; border-radius: 12px; }
+.pk-slot { padding: 14px 12px 16px; display: grid; justify-items: center; background: #e9e9ec; }
+.pk { display: grid; grid-template-columns: auto 24px minmax(0, 1fr) auto; align-items: start; gap: 8px; width: min(520px, 100%); padding: 10px 10px 10px 12px; border: 1px solid rgb(255 255 255 / 10%); border-radius: 14px; background: #16161b; color: #f4f4f6; box-shadow: 0 18px 48px rgb(0 0 0 / 35%), 0 2px 8px rgb(0 0 0 / 25%); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; }
+.pk > .pk-row, .pk > .pk-note { grid-column: 3 / -1; }
+.pk-grip { display: grid; place-items: center; width: 14px; height: 24px; margin-left: -4px; color: #6c6c7a; }
+.pk-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: #ffc72c; color: #16161b; }
+.pk-titles { min-width: 0; }
+.pk-title { margin: 0; color: #fff; font-size: 15px; font-weight: 650; line-height: 24px; }
+.pk-sub { margin: 1px 0 0; color: #a6a6b4; font-size: 13px; line-height: 18px; }
+.pk-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9px; background: transparent; color: #a6a6b4; margin: -4px -4px -4px 0; }
+.pk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pk-spacer { flex: 1; }
+.pk-btn { min-height: 36px; padding: 0 14px; border: 1px solid rgb(255 255 255 / 12%); border-radius: 10px; background: rgb(255 255 255 / 6%); color: #f4f4f6; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pk-btn.primary { border-color: #6e56ff; background: #6e56ff; color: #fff; }
+.pk-btn:disabled { opacity: .5; cursor: default; }
+.pk-btn.inert { cursor: default; }
+.pk-seg { display: flex; padding: 4px; border-radius: 12px; background: rgb(255 255 255 / 8%); }
+.pk-seg button { min-height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: #b8b8c4; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pk-seg button[aria-checked="true"] { background: #fff; color: #16161b; box-shadow: 0 1px 2px rgb(0 0 0 / 30%); }
+.pk-seg.inert button { cursor: default; }
+.pk button:focus-visible { outline: 2px solid #9d8cff; outline-offset: 2px; }
+.pk { --cue: rgb(130 190 255 / 95%); --cue-glow: rgb(110 180 255 / 50%); }
+@media (max-width: 560px) { .pk { gap: 6px; padding: 8px; border-radius: 12px; } }
+
+@media (max-width: 520px) {
+  .card { padding: 16px; }
+  .mock-bg { padding: 6px; }
+  .mock { padding: 12px; }
+  .list .row { grid-template-columns: auto minmax(0, 1fr); padding: 12px; }
+  .list .row .acts { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--btn); color: var(--btn-fg); padding: 8px 14px; border-radius: 8px; font-weight: 550; max-width: calc(100% - 32px); z-index: 10; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+.entry-toggle { all: unset; box-sizing: border-box; display: flex; align-items: baseline; gap: 10px; width: 100%; cursor: pointer; border-radius: 8px; }
+.entry-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.entry-toggle .chev { flex: none; width: 16px; height: 16px; align-self: center; transition: transform .15s; color: var(--muted); }
+.entry-toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.entry-toggle .label { flex: 1; min-width: 0; }
+.entry-toggle .num { flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--chip, #ebebeb); color: var(--fg); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; align-self: center; }
+.entry-body { display: grid; gap: 14px; min-width: 0; }
+.entry:has(.entry-toggle[aria-expanded="false"]) { gap: 0; }
+.allbar { display: flex; gap: 8px; }
+.allbar button[aria-pressed="true"] { background: var(--btn); color: var(--btn-fg); border-color: var(--btn); }
+.allbar button { font: inherit; font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); cursor: pointer; }
+
+.cs { background: #e3e3e3; border-radius: 12px; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); gap: 16px; color: #303030; font-size: 13px; }
+.cs-left { display: grid; gap: 16px; align-content: start; }
+.cs-b { background: #fff; border-radius: 8px; }
+.cs-line { height: 8px; width: 40%; border-radius: 99px; background: #fff; }
+.cs-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cs-drawer { background: #fff; border: 1px solid #e3e3e3; border-radius: 12px; padding: 16px; display: grid; gap: 12px; align-content: start; }
+.cs-split { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.cs-hr { border: 0; border-top: 1px solid #e3e3e3; margin: 0; }
+.cs-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.cs-thumb { width: 32px; height: 32px; border-radius: 8px; background: #e3e3e3; }
+.cs-bars { display: grid; gap: 6px; } .cs-bars i { display: block; height: 6px; border-radius: 99px; background: #e3e3e3; }
+.cs-rewards { border: 1px solid #e3e3e3; border-radius: 8px; padding: 8px 12px; display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; }
+.cs-checkout { height: 28px; border-radius: 8px; display: grid; place-items: center; font-weight: 600; font-size: 12px; background: #303030; color: #fff; }
+.sketch-img { display: block; width: 100%; height: auto; border-radius: 12px; }
+@media (max-width: 560px) { .cs { grid-template-columns: 1fr; } .cs-left { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="card" style="gap:10px">
+    <h1>Widget Placement: changes since Nov 23</h1>
+  </header>
+
+  <h2>Changes</h2>
+
+  <section class="card entry" data-entry="sketch">
+    <h3><span class="tag">Admin</span>The cart sketch is a flat illustration</h3>
+    <div class="why">
+      <p><span class="was">Before</span> The picture at the top looked like a real cart, with words, prices and a <em>Check out</em> button. It read as part of the page and looked clickable.</p>
+      <p><span class="now">Now</span> It's a <strong>flat grey illustration</strong> with no words or prices. The rewards row is its only colour.</p>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-admin/pull/11008">smile-admin #11008</a></p>
+  </section>
+
+  <section class="card entry" data-entry="where">
+    <h3><span class="tag">Admin</span>A placed row no longer shows the CSS selector</h3>
+    <div class="why">
+      <p><span class="was">Before</span> Each placed row said where the widget sits, as a position and a <strong>CSS selector</strong>, which means nothing to most merchants.</p>
+      <p><span class="now">Now</span> The row only shows that the spot is placed. Advanced still shows the selector and position.</p>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-admin/pull/11008">smile-admin #11008</a></p>
+  </section>
+
+  <section class="card entry" data-entry="rename">
+    <h3><span class="tag">Admin</span>"Change spot" is now "Choose a new spot"</h3>
+    <div class="why">
+      <p><span class="was">Before</span> The button on a placed row said <strong>"Change spot"</strong>.</p>
+      <p><span class="now">Now</span> It says <strong>"Choose a new spot"</strong>, the same words as "Choose on my store" on a row with no spot yet.</p>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-admin/pull/11008">smile-admin #11008</a></p>
+  </section>
+
+  <section class="card entry" data-entry="rowRemove">
+    <h3><span class="tag">Admin</span>Removing a spot from its row asks in a dialog</h3>
+    <div class="why">
+      <p><span class="was">Before</span> The trash asked inline, under the row, and hid the row's buttons while it asked. The team found it too cluttered.</p>
+      <p><span class="now">Now</span> The trash opens the usual confirmation dialog, <strong>"Remove placement?"</strong>, with a red Remove.</p>
+      <ul><li>If the removal fails, the dialog stays open and says "The placement couldn’t be removed. Try again."</li><li>After Remove, focus goes to the row's "Choose on my store" button.</li></ul>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div><button class="linkbtn" type="button" data-reset>Reset</button></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-admin/pull/11008">smile-admin #11008</a></p>
+  </section>
+
+  <section class="card entry" data-entry="advanced">
+    <h3><span class="tag">Admin</span>Advanced puts each spot on one line, with its own trash</h3>
+    <div class="why">
+      <p><span class="was">Before</span> Save sat under the fields, and a spot could only be removed from its row.</p>
+      <p><span class="now">Now</span> Each spot in Advanced is <strong>one line</strong>: CSS selector, position, Save and, once placed, a <strong>trash</strong>.</p>
+      <ul><li>The trash opens the same "Remove placement?" dialog as the row's.</li><li>After Remove, focus goes to that spot's CSS selector field.</li></ul>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div><button class="linkbtn" type="button" data-reset>Reset</button></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-admin/pull/11008">smile-admin #11008</a></p>
+  </section>
+
+  <section class="card entry" data-entry="keepPreview">
+    <h3><span class="tag">Picker</span>The preview stays on the store after saving</h3>
+    <div class="why">
+      <p><span class="was">Before</span> The dashed preview <strong>vanished the moment the merchant saved</strong>, so the store no longer showed where the widget would go.</p>
+      <p><span class="now">Now</span> It stays where it was saved until the merchant closes the picker.</p>
+    </div>
+    <div class="bar">
+      <div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div>
+      <span class="scenario"><span class="seg-label" id="kp-scn">What Smile answers to Save:</span><span class="seg" data-k="outcome" role="group" aria-labelledby="kp-scn"><button type="button" data-v="saved" aria-pressed="true">Saved</button><button type="button" data-v="ended" aria-pressed="false">Link has ended</button></span></span>
+      <button class="linkbtn" type="button" data-reset>Start over</button>
+    </div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-ui/pull/2804">smile-ui #2804</a></p>
+  </section>
+
+  <section class="card entry" data-entry="title">
+    <h3><span class="tag">Picker</span>After a pick, the toolbar says "Check the preview"</h3>
+    <div class="why">
+      <p><span class="was">Before</span> After a pick, the toolbar title quoted the picked element's first line, cut at 32 characters, and changed with Above and Below.</p>
+      <p><span class="now">Now</span> It says <strong>"Check the preview"</strong>, and the help line says to choose Save if the widget is where the merchant wants it.</p>
+      <ul><li>A version in between said "Widget placed", which read as saved before anything was.</li><li>Both lines are translated into the picker's other 24 languages, e.g. "Comprueba la vista previa" in Spanish.</li></ul>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-ui/pull/2804">smile-ui #2804</a></p>
+  </section>
+
+  <section class="card entry" data-entry="noWidget">
+    <h3><span class="tag">Store cart</span>The real widget stays out of a Placement Picker tab</h3>
+    <div class="why">
+      <p><span class="was">Before</span> In the tab opened from "Choose on my store", the real widget loaded too, in its default or old spot, next to the picker's preview.</p>
+      <p><span class="now">Now</span> The <strong>preview is the only widget</strong> in that tab. The real widget comes back once the picker is done with the link. Other tabs and shoppers aren't affected.</p>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div><button class="linkbtn" type="button" data-reset>Start over</button></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-shopify-app-extensions/pull/1967">smile-shopify-app-extensions #1967</a></p>
+  </section>
+
+  <section class="card entry" data-entry="race">
+    <h3><span class="tag">Admin</span>A save in Advanced no longer gets undone a moment later</h3>
+    <div class="why">
+      <p><span class="was">Before</span> After "Choose on my store", the page reads the placements again every 3 seconds. If a read was already on its way when a save in Advanced landed, its older answer <strong>put the old placements back</strong>, so the save looked lost.</p>
+      <p><span class="now">Now</span> The page ignores any read that started before the save.</p>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div><button class="linkbtn" type="button" data-reset>Reset</button></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-admin/pull/11008">smile-admin #11008</a></p>
+  </section>
+
+  <section class="card entry" data-entry="tap">
+    <h3><span class="tag">Picker</span>A tap picks an element on phones and tablets</h3>
+    <div class="why">
+      <p><span class="was">Before</span> While picking, the picker blocks the store's clicks and touches so a tap doesn't follow a link. On a touch screen that also cancelled the click the tap makes, and that click is what picks. <strong>Tapping picked nothing.</strong></p>
+      <p><span class="now">Now</span> The touch goes through to its click, so <strong>a tap picks</strong>, like a click on a computer.</p>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div><button class="linkbtn" type="button" data-reset>Start over</button></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-ui/pull/2804">smile-ui #2804</a></p>
+  </section>
+
+  <section class="card entry" data-entry="introDecided">
+    <h3><span class="tag">Admin</span>The line under the heading stays "Shoppers only see the widget in the spots you choose."</h3>
+    <div class="why">
+      <p>For a while it said the widget shows in its default spot until a spot is chosen. Christian, Candido and Mariano agreed to <strong>keep the original line</strong>:</p>
+      <ul><li>The other one could make merchants think they don't need to choose a spot.</li><li>Many themes have no default spot.</li></ul>
+      <p class="note">The original isn't strictly true until the fallbacks are removed (<a href="https://github.com/smile-io/smile-shopify-app-extensions/pull/1972">extensions #1972</a>), and the group accepted that for now.</p>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div></div>
+    <div class="stage"></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-admin/pull/11008">smile-admin #11008</a></p>
+  </section>
+
+  <section class="card entry" data-entry="status">
+    <h3><span class="tag">Admin</span>The status says "Setup needed" until a spot is placed</h3>
+    <div class="why">
+      <p>With the switch and the app embed on but nothing placed, the status says <strong>"Setup needed"</strong>. Once a spot is placed, it says <strong>"Active"</strong>.</p>
+      <p>For a while it said "Active" with nothing placed. "Setup needed" nudges merchants to place the widget, and it's right in themes with no default spot.</p>
+    </div>
+    <div class="mock-bg"><div class="mock" data-badge="setup"></div></div>
+    <p class="pr">In <a href="https://github.com/smile-io/smile-admin/pull/11008">smile-admin #11008</a></p>
+  </section>
+
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const I = {
+  check: '<svg class="ic ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="currentColor"/><path d="M6.6 10.2 8.9 12.4 13.4 7.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  dash: '<svg class="ic dash" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.6 2.4"/></svg>',
+  trash: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5h5M4 6h12M5.5 6l.7 9.2a1.5 1.5 0 0 0 1.5 1.3h4.6a1.5 1.5 0 0 0 1.5-1.3L14.5 6M8.5 9v4.5M11.5 9v4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  down: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  right: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 6 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  star: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7.6 1.35 2.75 3.03.44-2.19 2.14.52 3.02L12 14.53l-2.71 1.42.52-3.02-2.19-2.14 3.03-.44z"/></svg>',
+  grip: '<svg width="8" height="13" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></svg>',
+  smile: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 11.5a5.5 5.5 0 0 0 11 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+
+const PAGE_SEL = 'small.tax-note.caption-large';
+const COPY = {
+  introOld: 'Shoppers only see the widget in the spots you choose.',
+  introMid: 'Until you choose a spot, the widget shows in its default spot.',
+    qOld: 'Shoppers won’t see the widget on the cart page until you choose a spot again.',
+  dialog: 'Are you sure you want to remove the widget from this spot? Shoppers only see the widget in the spots you choose.',
+  hint: 'Use this if “Choose on my store” can’t find the right spot in your theme.',
+  pickedOld: 'Check the preview in your store, then choose Save. To choose another element, choose Pick again.',
+  picked: 'If the widget is where you want it, choose Save. To choose another element, choose Pick again.',
+  picking: 'Your clicks now pick an element, so links and buttons don’t work. To use your store, choose Browse store.',
+  taxNote: 'Taxes, discounts and shipping calculated at checkout.',
+};
+const shortLabel = (s) => (s.length > 32 ? s.slice(0, 32) + '…' : s);
+const SLOW = 1500;
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1800);
+}
+
+/* ---------- Admin pieces ---------- */
+function trashBtn(id, act) {
+  return `<button type="button" class="icon-btn" ${id ? `id="${id}"` : ''} ${act ? `data-act="${act}"` : ''} aria-label="Remove placement on Cart page" title="Remove placement">${I.trash}</button>`;
+}
+// The Polaris s-modal the trash opens, drawn over a dimmed backdrop inside the copy.
+function dialog(prefix) {
+  return `<div class="backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="${prefix}-dlg-title">
+    <div class="modal-head"><h4 id="${prefix}-dlg-title">Remove placement?</h4><button type="button" class="icon-btn" data-act="cancel" aria-label="Close">${I.x}</button></div>
+    <div class="modal-body"><p>${COPY.dialog}</p></div>
+    <div class="modal-foot"><button type="button" class="btn secondary" id="${prefix}-cancel" data-act="cancel">Cancel</button><button type="button" class="btn critical" id="${prefix}-remove" data-act="remove">Remove</button></div>
+  </div></div>`;
+}
+function question(text, prefix) {
+  return `<div class="confirm"><span>${text}</span><span class="actions"><button type="button" class="btn secondary" id="${prefix}-cancel" data-act="cancel">Cancel</button><button type="button" class="btn primary" id="${prefix}-remove" data-act="remove">Remove</button></span></div>`;
+}
+// One row under "Place the widget on your store".
+function row({ name, placed, where = '', acts = '', q = '' }) {
+  return `<div class="row">${placed ? I.check : I.dash}<strong>${name}</strong><span class="acts">${where}${acts}</span>${q ? `<div class="q">${q}</div>` : ''}</div>`;
+}
+function drawerRow() {
+  return row({ name: 'Cart drawer or popup', placed: false, acts: '<button type="button" class="btn primary inert">Choose on my store</button>' });
+}
+const whereText = () => `<span class="where">Before <code>${PAGE_SEL}</code></span>`;
+const advClosed = `<div class="foot"><span class="tert">${I.right}Advanced</span></div>`;
+const advOpenHead = `<span class="tert">${I.down}Advanced</span>`;
+
+function header(count, intro, badgeId = '') {
+  return `<div class="title-row"><h4>Place the widget on your store</h4><span class="badge ${count ? 'ok' : 'warn'}" ${badgeId ? `id="${badgeId}"` : ''}>${count} of 2 placed</span></div>
+    <p class="muted">${intro}</p>`;
+}
+
+/* ---------- Storefront pieces ---------- */
+const preview = () => `<div class="preview"><span class="pi">${I.star}</span><span class="t">Redeem points at cart</span><span class="tg">Preview</span></div>`;
+const realWidget = () => `<div class="rc"><span class="pi">${I.star}</span><span class="t">Rewards</span><span class="login">Log in</span>${I.chev}</div>`;
+function store({ previewAt = null, picked = false, real = false, pickable = false, pickId = 'nw-tax' }) {
+  return `<div class="browser">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">your-store.myshopify.com/cart</span></div>
+    <div class="store">
+      <div class="store-head"><span class="logo">YOUR STORE</span><nav><span>Shop</span><span>About</span><span>Contact</span></nav><span>Cart (2)</span></div>
+      <div class="store-body">
+        <h5>Your cart</h5>
+        <div class="items">
+          <div class="item"><span class="img"></span><span>Linen shirt<br><span class="sub">Size M</span></span><span>$45.00</span></div>
+          <div class="item"><span class="img"></span><span>Canvas tote<br><span class="sub">Natural</span></span><span>$25.00</span></div>
+        </div>
+        <div class="summary">
+          ${real ? realWidget() : ''}
+          <div class="total"><span>Estimated total</span><strong>$70.00 USD</strong></div>
+          ${previewAt === 'above' ? preview() : ''}
+          <small class="tax${picked ? ' picked' : ''}" ${pickable ? `id="${pickId}" data-act="pick" role="button" tabindex="0"` : ''}>${COPY.taxNote}</small>
+          ${previewAt === 'below' ? preview() : ''}
+          <button type="button" class="checkout" tabindex="-1">Check out</button>
+        </div>
+      </div>
+    </div>`;
+}
+function toolbar({ title, sub, row = '', close = 'Stop choosing' }) {
+  return `<div class="pk-slot"><section class="pk" aria-label="Smile: choose where the widget goes">
+    <span class="pk-grip">${I.grip}</span><span class="pk-mark">${I.smile}</span>
+    <div class="pk-titles"><p class="pk-title">${title}</p><p class="pk-sub">${sub}</p></div>
+    <button type="button" class="pk-x" aria-label="${close}" title="${close}">${I.x}</button>
+    ${row ? `<div class="pk-row">${row}</div>` : ''}
+  </section></div></div>`;
+}
+function posSwitch(pos, active) {
+  const b = (v, label) => `<button type="button" role="radio" aria-checked="${pos === v}" ${active ? `data-act="pos" data-pos="${v}" id="pos-${v}"` : 'tabindex="-1"'}>${label}</button>`;
+  return `<div class="pk-seg${active ? '' : ' inert'}" role="radiogroup" aria-label="Where the widget goes">${b('above', 'Above')}${b('below', 'Below')}</div>`;
+}
+function modeSwitch() {
+  return `<div class="pk-seg inert" role="radiogroup" aria-label="What your clicks do"><button type="button" role="radio" aria-checked="false" tabindex="-1">Browse store</button><button type="button" role="radio" aria-checked="true" tabindex="-1">Pick an element</button></div>`;
+}
+function pickedTitle(v, pos) {
+  if (v === 'after') return 'Check the preview';
+  const label = shortLabel(COPY.taxNote);
+  return pos === 'above' ? `The widget goes above “${label}”` : `The widget goes below “${label}”`;
+}
+const pickedSub = (v) => (v === 'after' ? COPY.picked : COPY.pickedOld);
+function pickedRow(pos, { posActive = false, saveAct = false, saving = false } = {}) {
+  return `${posSwitch(pos, posActive)}<span class="pk-spacer"></span><button type="button" class="pk-btn inert">Pick again</button><button type="button" class="pk-btn primary${saveAct ? '' : ' inert'}" ${saveAct ? 'data-act="save" id="kp-save"' : ''} ${saving ? 'disabled' : ''}>${saving ? 'Saving…' : 'Save'}</button>`;
+}
+
+/* ---------- Entries ---------- */
+// Each entry: init() is its interaction state, render(st) its copy, act() handles a click and may return the
+// id to focus, and cue(st) names the one control to click next (null once the change has been shown).
+const E = {};
+
+E.where = {
+  init: () => ({}),
+  render: ({ v }) => {
+    const page = v === 'before'
+      ? row({ name: 'Cart page', placed: true, where: whereText(), acts: `<button type="button" class="btn secondary inert">Change spot</button>${trashBtn()}` })
+      : row({ name: 'Cart page', placed: true, acts: `<button type="button" class="btn secondary inert">Choose a new spot</button>${trashBtn()}` });
+    return `<div class="mock-bg"><div class="mock"><div class="list">${drawerRow()}${page}${advClosed}</div></div></div>`;
+  },
+};
+
+E.sketch = {
+  init: () => ({}),
+  render: ({ v }) => v === 'before'
+    ? `<div class="mock-bg"><div class="mock"><div class="cs" aria-hidden="true">
+        <div class="cs-left"><div class="cs-line"></div><div class="cs-b" style="height:96px"></div><div class="cs-tiles"><div class="cs-b" style="height:72px"></div><div class="cs-b" style="height:72px"></div></div></div>
+        <div class="cs-drawer">
+          <div class="cs-split"><strong>Your cart</strong><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#8a8a8a" stroke-width="1.6" stroke-linecap="round"><path d="m6 6 8 8m0-8-8 8"/></svg></div>
+          <hr class="cs-hr">
+          <div class="cs-item"><div class="cs-thumb"></div><div class="cs-bars"><i style="width:70%"></i><i style="width:42%"></i></div><span>$48.00</span></div>
+          <div class="cs-item"><div class="cs-thumb"></div><div class="cs-bars"><i style="width:70%"></i><i style="width:42%"></i></div><span>$22.00</span></div>
+          <div class="cs-rewards"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#2c6ecb" stroke-width="1.6" stroke-linejoin="round"><circle cx="10" cy="8" r="4.5"/><path d="m7.2 11.6-1.4 5 4.2-2 4.2 2-1.4-5"/></svg><strong>Rewards</strong><span style="color:#2c6ecb">1,250 points</span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#2c6ecb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 4 4 4-4"/></svg></div>
+          <hr class="cs-hr">
+          <div class="cs-split"><span>Subtotal</span><strong>$70.00</strong></div>
+          <div class="cs-checkout">Check out</div>
+        </div></div></div></div>`
+    : `<div class="mock-bg"><div class="mock"><img class="sketch-img" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQwIDI2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48ZmlsdGVyIGlkPSJzaGFkb3ciIHg9Ii0yMCUiIHk9Ii0yMCUiIHdpZHRoPSIxNDAlIiBoZWlnaHQ9IjE1MCUiPjxmZURyb3BTaGFkb3cgZHg9IjAiIGR5PSIzIiBzdGREZXZpYXRpb249IjYiIGZsb29kLWNvbG9yPSIjMDAwIiBmbG9vZC1vcGFjaXR5PSIuMTQiPjwvZmVEcm9wU2hhZG93PjwvZmlsdGVyPjwvZGVmcz48cmVjdCB3aWR0aD0iNjQwIiBoZWlnaHQ9IjI2MCIgcng9IjEyIiBmaWxsPSIjZjNmM2YzIj48L3JlY3Q+PGc+PHJlY3QgeD0iNDAiIHk9IjMwIiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjgiIHJ4PSI0IiBmaWxsPSIjZmZmZmZmIj48L3JlY3Q+PHJlY3QgeD0iNDAiIHk9IjUwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9Ijg2IiByeD0iOCIgZmlsbD0iI2ZmZmZmZiI+PC9yZWN0PjxyZWN0IHg9IjQwIiB5PSIxNTAiIHdpZHRoPSIxNDIiIGhlaWdodD0iNzAiIHJ4PSI4IiBmaWxsPSIjZmZmZmZmIj48L3JlY3Q+PHJlY3QgeD0iMTk4IiB5PSIxNTAiIHdpZHRoPSIxNDIiIGhlaWdodD0iNzAiIHJ4PSI4IiBmaWxsPSIjZmZmZmZmIj48L3JlY3Q+PC9nPjxnIGZpbHRlcj0idXJsKCNzaGFkb3cpIj48cmVjdCB4PSIzNzIiIHk9IjE4IiB3aWR0aD0iMjMyIiBoZWlnaHQ9IjIyNCIgcng9IjEyIiBmaWxsPSIjZmZmZmZmIj48L3JlY3Q+PHJlY3QgeD0iMzkwIiB5PSIzNiIgd2lkdGg9IjY0IiBoZWlnaHQ9IjkiIHJ4PSI0LjUiIGZpbGw9IiNkNGQ0ZDQiPjwvcmVjdD48cGF0aCBkPSJNNTc1IDM2bDggOE01ODMgMzZsLTggOCIgc3Ryb2tlPSIjZDRkNGQ0IiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjEuOCI+PC9wYXRoPjxwYXRoIGQ9Ik0zOTAgNThINTg2IiBzdHJva2U9IiNlYmViZWIiIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iMS41Ij48L3BhdGg+PHJlY3QgeD0iMzkwIiB5PSI3MCIgd2lkdGg9IjI2IiBoZWlnaHQ9IjI2IiByeD0iNiIgZmlsbD0iI2ViZWJlYiI+PC9yZWN0PjxyZWN0IHg9IjQyNiIgeT0iNzUiIHdpZHRoPSI3MiIgaGVpZ2h0PSI1IiByeD0iMi41IiBmaWxsPSIjZWJlYmViIj48L3JlY3Q+PHJlY3QgeD0iNDI2IiB5PSI4NiIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjUiIHJ4PSIyLjUiIGZpbGw9IiNlYmViZWIiPjwvcmVjdD48cmVjdCB4PSI1NTYiIHk9Ijc5IiB3aWR0aD0iMzAiIGhlaWdodD0iNyIgcng9IjMuNSIgZmlsbD0iI2Q0ZDRkNCI+PC9yZWN0PjxyZWN0IHg9IjM5MCIgeT0iMTA0IiB3aWR0aD0iMjYiIGhlaWdodD0iMjYiIHJ4PSI2IiBmaWxsPSIjZWJlYmViIj48L3JlY3Q+PHJlY3QgeD0iNDI2IiB5PSIxMDkiIHdpZHRoPSI3MiIgaGVpZ2h0PSI1IiByeD0iMi41IiBmaWxsPSIjZWJlYmViIj48L3JlY3Q+PHJlY3QgeD0iNDI2IiB5PSIxMjAiIHdpZHRoPSI0NiIgaGVpZ2h0PSI1IiByeD0iMi41IiBmaWxsPSIjZWJlYmViIj48L3JlY3Q+PHJlY3QgeD0iNTU2IiB5PSIxMTMiIHdpZHRoPSIzMCIgaGVpZ2h0PSI3IiByeD0iMy41IiBmaWxsPSIjZDRkNGQ0Ij48L3JlY3Q+PHJlY3QgeD0iMzkwIiB5PSIxMzgiIHdpZHRoPSIxOTYiIGhlaWdodD0iMzAiIHJ4PSI3IiBmaWxsPSIjZWFmNGZmIj48L3JlY3Q+PHBhdGggZD0iTTQwNSAxNDYuNUw0MDYuNiAxNTAuN0w0MTEuMiAxNTFMNDA3LjcgMTUzLjlMNDA4LjggMTU4LjNMNDA1IDE1NS44TDQwMS4yIDE1OC4zTDQwMi4zIDE1My45TDM5OC44IDE1MUw0MDMuNCAxNTAuN1oiIGZpbGw9IiMyYzZlY2IiPjwvcGF0aD48cmVjdCB4PSI0MTgiIHk9IjE1MCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjYiIHJ4PSIzIiBmaWxsPSIjMmM2ZWNiIiBvcGFjaXR5PSIuNDUiPjwvcmVjdD48cmVjdCB4PSI1MDIiIHk9IjE1MCIgd2lkdGg9IjU4IiBoZWlnaHQ9IjYiIHJ4PSIzIiBmaWxsPSIjMmM2ZWNiIj48L3JlY3Q+PHBhdGggZD0iTTU2OSAxNTFsNCA0IDQtNCIgc3Ryb2tlPSIjMmM2ZWNiIiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjEuOCI+PC9wYXRoPjxwYXRoIGQ9Ik0zOTAgMTgwSDU4NiIgc3Ryb2tlPSIjZWJlYmViIiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjEuNSI+PC9wYXRoPjxyZWN0IHg9IjM5MCIgeT0iMTkzIiB3aWR0aD0iNDYiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNlYmViZWIiPjwvcmVjdD48cmVjdCB4PSI1NTQiIHk9IjE5MiIgd2lkdGg9IjMyIiBoZWlnaHQ9IjgiIHJ4PSI0IiBmaWxsPSIjZDRkNGQ0Ij48L3JlY3Q+PHJlY3QgeD0iMzkwIiB5PSIyMDYiIHdpZHRoPSIxOTYiIGhlaWdodD0iMjIiIHJ4PSI3IiBmaWxsPSIjMzAzMDMwIj48L3JlY3Q+PHJlY3QgeD0iNDcwIiB5PSIyMTQiIHdpZHRoPSIzNiIgaGVpZ2h0PSI2IiByeD0iMyIgZmlsbD0iIzZiNmI2YiI+PC9yZWN0PjwvZz48L3N2Zz4=" alt="" width="640" height="260"></div></div>`,
+};
+
+E.rename = {
+  init: () => ({}),
+  render: ({ v }) => {
+    const page = v === 'before'
+      ? row({ name: 'Cart page', placed: true, where: whereText(), acts: `<button type="button" class="btn secondary inert">Change spot</button>${trashBtn()}` })
+      : row({ name: 'Cart page', placed: true, acts: `<button type="button" class="btn secondary inert">Choose a new spot</button>${trashBtn()}` });
+    return `<div class="mock-bg"><div class="mock"><div class="list">${drawerRow()}${page}${advClosed}</div></div></div>`;
+  },
+};
+
+E.introDecided = {
+  init: () => ({}),
+  render: ({ v }) => `<div class="mock-bg"><div class="mock">${header(0, v === 'before' ? COPY.introMid : COPY.introOld)}
+    <div class="list">${drawerRow()}${row({ name: 'Cart page', placed: false, acts: '<button type="button" class="btn primary inert">Choose on my store</button>' })}${advClosed}</div></div></div>`,
+};
+
+E.rowRemove = {
+  init: () => ({ placed: true, asking: false }),
+  render: ({ v, placed, asking }) => {
+    let page;
+    if (!placed) {
+      page = row({ name: 'Cart page', placed: false, acts: '<button type="button" class="btn primary" id="rr-choose">Choose on my store</button>' });
+    } else if (v === 'before') {
+      page = row({
+        name: 'Cart page', placed: true, where: whereText(),
+        acts: asking ? '' : `<button type="button" class="btn secondary inert">Change spot</button>${trashBtn('rr-trash', 'ask')}`,
+        q: asking ? question(COPY.qOld, 'rr') : '',
+      });
+    } else {
+      page = row({
+        name: 'Cart page', placed: true,
+        acts: `<button type="button" class="btn secondary inert">Choose a new spot</button>${trashBtn('rr-trash', 'ask')}`,
+      });
+    }
+    const open = v === 'after' && asking;
+    return `<div class="mock-bg modal-host${open ? ' open' : ''}"><div class="mock"><div class="list">${drawerRow()}${page}${advClosed}</div></div>${open ? dialog('rr') : ''}</div>`;
+  },
+  act(st, act) {
+    if (act === 'ask') { st.asking = true; return 'rr-cancel'; }
+    if (act === 'cancel') { st.asking = false; return 'rr-trash'; }
+    if (act === 'remove') { st.asking = false; st.placed = false; toast('Placement removed'); return 'rr-choose'; }
+  },
+  cue: ({ placed, asking }) => (!placed ? null : asking ? '#rr-remove' : '#rr-trash'),
+};
+
+E.advanced = {
+  init: () => ({ placed: true, asking: false }),
+  render: ({ v, placed, asking }) => {
+    const sel = placed ? PAGE_SEL : '';
+    const field = (k, ph, val) => `<label class="field sel">CSS selector<input id="ad-sel-${k}" readonly value="${val}" placeholder="${ph}" spellcheck="false"></label>`;
+    const pos = `<label class="field">Position<select tabindex="-1"><option>Before</option><option>After</option></select></label>`;
+    let groups;
+    if (v === 'before') {
+      const g = (name, k, ph, val) => `<div class="adv-group"><h4>${name}</h4><div class="fields-old">${field(k, ph, val)}${pos}</div><div><button type="button" class="btn secondary" disabled>Save</button></div></div>`;
+      groups = g('Cart drawer or popup', 'drawer', '.cart-drawer__footer', '') + g('Cart page', 'page', '.cart__footer', sel);
+    } else {
+      const g = (name, k, ph, val, isPlaced, ask) => `<div class="adv-group"><h4>${name}</h4><div class="fields-new">${field(k, ph, val)}${pos}
+        <div class="cell"><button type="button" class="btn secondary" disabled>Save</button></div>
+        <div class="cell">${isPlaced ? trashBtn(`ad-trash-${k}`, 'ask') : ''}</div></div></div>`;
+      groups = g('Cart drawer or popup', 'drawer', '.cart-drawer__footer', '', false, false) + g('Cart page', 'page', '.cart__footer', sel, placed, asking);
+    }
+    const open = v === 'after' && asking;
+    return `<div class="mock-bg modal-host${open ? ' open' : ''}"><div class="mock"><div class="list"><div class="foot">${advOpenHead}<div class="adv">${groups}<p class="hint">${COPY.hint}</p></div></div></div></div>${open ? dialog('ad') : ''}</div>`;
+  },
+  act(st, act) {
+    if (act === 'ask') { st.asking = true; return 'ad-cancel'; }
+    if (act === 'cancel') { st.asking = false; return 'ad-trash-page'; }
+    if (act === 'remove') { st.asking = false; st.placed = false; toast('Placement removed'); return 'ad-sel-page'; }
+  },
+  cue: ({ v, placed, asking }) => (v === 'before' || !placed ? null : asking ? '#ad-remove' : '#ad-trash-page'),
+};
+
+E.race = {
+  // phase: ready → saved (1 of 2) → answered (the late check's answer arrived) → [before only] reverted
+  init: () => ({ phase: 'ready', bump: false }),
+  render: ({ v, phase }) => {
+    const placed = phase === 'saved' || phase === 'answered' || (phase === 'reverted' && v === 'after');
+    const page = placed
+      ? row({ name: 'Cart page', placed: true, acts: `<button type="button" class="btn secondary inert">Choose a new spot</button>${trashBtn()}` })
+      : row({ name: 'Cart page', placed: false, acts: '<button type="button" class="btn primary inert">Choose on my store</button>' });
+    const val = phase === 'ready' || placed ? '.cart__ctas' : '';
+    const g = (name, ph, value, isPlaced, saveOn) => `<div class="adv-group"><h4>${name}</h4><div class="fields-new">
+      <label class="field sel">CSS selector<input readonly value="${value}" placeholder="${ph}" spellcheck="false"></label>
+      <label class="field">Position<select tabindex="-1"><option>Before</option><option>After</option></select></label>
+      <div class="cell"><button type="button" class="btn secondary" ${saveOn ? 'data-act="save" id="rc-save"' : 'disabled'}>Save</button></div>
+      <div class="cell">${isPlaced ? trashBtn() : ''}</div></div></div>`;
+    let note = '';
+    if (phase === 'answered' || phase === 'reverted') {
+      const lead = '<strong>Background check answers</strong> (it started before the save, so it carries the old placements).';
+      note = v === 'before'
+        ? `<p class="sim bad" role="status">${lead} ${phase === 'reverted' ? 'The page took it: back to “0 of 2 placed” and no tick, though the save is in Smile.' : ''}</p>`
+        : `<p class="sim good" role="status">${lead} The page ignores it: still “1 of 2 placed”, still ticked.</p>`;
+    }
+    return `<div class="mock-bg"><div class="mock">${header(placed ? 1 : 0, COPY.introOld, 'rc-count')}
+      <div class="list">${drawerRow()}${page}<div class="foot">${advOpenHead}<div class="adv">
+        ${g('Cart drawer or popup', '.cart-drawer__footer', '', false, false)}
+        ${g('Cart page', '.cart__footer', val, placed, phase === 'ready')}
+        <p class="hint">${COPY.hint}</p></div></div></div>${note}</div></div>`;
+  },
+  act(st, act, draw) {
+    if (act !== 'save' || st.phase !== 'ready') return;
+    st.phase = 'saved'; st.bump = true;
+    toast('Placement saved');
+    const token = st.token = Math.random();
+    setTimeout(() => {
+      if (st.token !== token) return;
+      st.phase = 'answered'; st.bump = false; draw();
+      if (st.v !== 'before') return;
+      setTimeout(() => { if (st.token !== token) return; st.phase = 'reverted'; st.bump = true; draw(); }, SLOW);
+    }, SLOW);
+  },
+  cue: ({ phase }) => (phase === 'ready' ? '#rc-save' : null),
+  after(st, stage) {
+    if (!st.bump) return;
+    st.bump = false;
+    stage.querySelector('#rc-count')?.classList.add('bump');
+  },
+};
+
+E.keepPreview = {
+  keep: ['outcome'],
+  init: () => ({ stage: 'picked' }),
+  render: ({ v, stage, outcome }) => {
+    const shown = v === 'before' ? stage !== 'saved' : stage !== 'ended';
+    const done = stage === 'saved' || stage === 'ended';
+    let tb;
+    if (stage === 'saved') {
+      tb = toolbar({ title: 'Saved to Smile', sub: 'Go back to Smile to see where the widget goes. You can close this tab.', close: 'Close',
+        row: '<span class="pk-spacer"></span><button type="button" class="pk-btn inert">Keep browsing</button><button type="button" class="pk-btn primary inert">Close this tab</button>' });
+    } else if (stage === 'ended') {
+      tb = toolbar({ title: 'This link has ended', sub: 'To choose where the widget goes, start a new one from Smile.', close: 'Close' });
+    } else {
+      tb = toolbar({ title: pickedTitle(v, 'below'), sub: pickedSub(v), row: pickedRow('below', { saveAct: true, saving: stage === 'saving' }) });
+    }
+    let note = `<p class="sim">Smile will answer: <strong>${outcome === 'saved' ? 'Saved' : 'Link has ended'}</strong>.</p>`;
+    if (done && !shown) note = '<p class="sim bad" role="status">The preview is gone from the store.</p>';
+    if (done && shown) note = `<p class="sim ${stage === 'saved' ? 'good' : 'bad'}" role="status">${stage === 'saved' ? 'The preview stays where it was saved.' : 'The preview is still on the store, though nothing was saved.'}</p>`;
+    return store({ previewAt: shown ? 'below' : null, picked: !done }) + tb + note;
+  },
+  act(st, act, draw) {
+    if (act !== 'save' || st.stage !== 'picked') return;
+    st.stage = 'saving';
+    const token = st.token = Math.random();
+    setTimeout(() => { if (st.token !== token) return; st.stage = st.outcome; draw(); }, 600);
+  },
+  cue: ({ stage }) => (stage === 'picked' ? '#kp-save' : null),
+};
+
+E.title = {
+  init: () => ({ pos: 'below', switched: false }),
+  render: ({ v, pos }) => store({ previewAt: pos, picked: true }) +
+    toolbar({ title: pickedTitle(v, pos), sub: pickedSub(v), row: pickedRow(pos, { posActive: true }) }),
+  act(st, act, draw, btn) {
+    if (act === 'pos') { if (btn.dataset.pos !== st.pos) st.switched = true; st.pos = btn.dataset.pos; return `pos-${st.pos}`; }
+  },
+  cue: ({ pos, switched }) => (switched ? null : `#pos-${pos === 'above' ? 'below' : 'above'}`),
+};
+
+E.noWidget = {
+  // step: admin → picking (the store tab just opened) → picked
+  init: () => ({ step: 'admin' }),
+  render: ({ v, step }) => {
+    if (step === 'admin') {
+      return `<div class="mock-bg"><div class="mock">${header(0, COPY.introOld)}<div class="list">${drawerRow()}${row({ name: 'Cart page', placed: false, acts: '<button type="button" class="btn primary" id="nw-choose" data-act="choose">Choose on my store</button>' })}${advClosed}</div></div></div>`;
+    }
+    const real = v === 'before';
+    const tb = step === 'picking'
+      ? toolbar({ title: 'Click the element the widget goes next to on your cart page', sub: COPY.picking, row: modeSwitch() })
+      : toolbar({ title: 'Check the preview', sub: COPY.picked, row: pickedRow('below') });
+    let note;
+    if (step === 'picking') {
+      note = real
+        ? '<p class="sim bad" role="status">The real widget loaded in its default spot, before anything is picked.</p>'
+        : '<p class="sim good" role="status">Only the picker loaded. No widget on the page yet.</p>';
+    } else {
+      note = real
+        ? '<p class="sim bad" role="status">Two widgets on the page: the real one (Rewards, Log in) and the picker\'s dashed preview.</p>'
+        : '<p class="sim good" role="status">The dashed preview is the only widget on the page.</p>';
+    }
+    return store({ previewAt: step === 'picked' ? 'below' : null, picked: step === 'picked', real, pickable: step === 'picking' }) + tb + note;
+  },
+  act(st, act) {
+    if (act === 'choose') { st.step = 'picking'; return 'nw-tax'; }
+    if (act === 'pick') { st.step = 'picked'; }
+  },
+  cue: ({ step }) => (step === 'admin' ? '#nw-choose' : step === 'picking' ? '#nw-tax' : null),
+};
+
+E.tap = {
+  init: () => ({ tapped: false }),
+  render: ({ v, tapped }) => {
+    const picked = tapped && v === 'after';
+    const tb = picked
+      ? toolbar({ title: pickedTitle('after', 'below'), sub: COPY.picked, row: pickedRow('below') })
+      : toolbar({ title: 'Click the element the widget goes next to on your cart page', sub: COPY.picking, row: modeSwitch() });
+    let note = '';
+    if (tapped) {
+      note = picked
+        ? '<p class="sim good" role="status">The tap picked the tax note: the preview shows under it.</p>'
+        : '<p class="sim bad" role="status">Nothing happened: the tap picked nothing, and the store didn\'t react either.</p>';
+    }
+    return `<div class="phone">${store({ previewAt: picked ? 'below' : null, picked, pickable: !tapped, pickId: 'tp-tax' })}${tb}</div>${note}`;
+  },
+  act(st, act) { if (act === 'pick') st.tapped = true; },
+  cue: ({ tapped }) => (tapped ? null : '#tp-tax'),
+};
+
+/* ---------- Wiring ---------- */
+document.querySelectorAll('.entry[data-entry]').forEach((card) => {
+  const def = E[card.dataset.entry];
+  if (!def) return;
+  const stage = card.querySelector('.stage');
+  const st = { v: 'after', outcome: 'saved', ...def.init() };
+  const syncSegs = () => card.querySelectorAll('.seg[data-k]').forEach((seg) => {
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(st[seg.dataset.k] === b.dataset.v)));
+  });
+  const draw = (focusId) => {
+    stage.innerHTML = def.render(st);
+    syncSegs();
+    const cue = def.cue && def.cue(st);
+    if (cue) stage.querySelector(cue)?.classList.add('cue');
+    if (def.after) def.after(st, stage);
+    if (!focusId) return;
+    const el = stage.querySelector('#' + focusId);
+    if (el) { el.focus(); el.classList.add('flash'); }
+  };
+  const reset = () => {
+    const kept = {};
+    (def.keep || []).forEach((k) => { kept[k] = st[k]; });
+    Object.assign(st, def.init(), kept);
+    st.token = null;
+  };
+  card.addEventListener('click', (e) => {
+    const segBtn = e.target.closest('.seg[data-k] button');
+    if (segBtn) {
+      st[segBtn.closest('.seg').dataset.k] = segBtn.dataset.v;
+      reset();
+      draw();
+      return;
+    }
+    if (e.target.closest('[data-reset]')) { reset(); draw(); return; }
+    const b = e.target.closest('[data-act]');
+    if (b && def.act) {
+      const focus = def.act(st, b.dataset.act, () => draw(), b);
+      draw(focus);
+    }
+  });
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && st.asking && def.act) { draw(def.act(st, 'cancel')); return; }
+    const pick = e.target.closest('[data-act="pick"]');
+    if (pick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick.click(); }
+  });
+  draw();
+});
+
+// The decided status: a static copy of the setting.
+document.querySelectorAll('[data-badge]').forEach((m) => {
+  const active = m.dataset.badge === 'active';
+  m.innerHTML = `<div class="setting">
+    <div class="head"><h4 style="font-size:14px">Let shoppers spend points in the cart</h4><span class="badge ${active ? 'ok' : 'warn'}">${active ? 'Active' : 'Setup needed'}</span></div>
+    <p>Shoppers see their points balance in the cart and can turn points into a discount code.</p>
+    <span class="switch"><span class="track" aria-hidden="true"></span>Redeem points at cart</span>
+  </div>
+  <div class="divider"></div>
+  ${header(0, COPY.introOld)}`;
+});
+</script>
+<script>
+(() => {
+  const CHEV = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const toggles = [];
+  document.querySelectorAll('section.entry').forEach((card, i) => {
+    const h3 = card.querySelector(':scope > h3');
+    if (!h3) return;
+    const body = document.createElement('div');
+    body.className = 'entry-body';
+    body.id = `entry-body-${i}`;
+    [...card.children].filter((el) => el !== h3).forEach((el) => body.append(el));
+    card.append(body);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'entry-toggle';
+    btn.setAttribute('aria-controls', body.id);
+    btn.innerHTML = CHEV + `<span class="num" aria-hidden="true">${toggles.length + 1}</span><span class="label">${h3.innerHTML}</span>`;
+    h3.replaceChildren(btn);
+    const set = (open) => { btn.setAttribute('aria-expanded', String(open)); body.hidden = !open; };
+    const isOpen = () => btn.getAttribute('aria-expanded') === 'true';
+    btn.addEventListener('click', () => {
+      const open = !isOpen();
+      if (open) toggles.forEach((t) => t !== entry && t.set(false));
+      set(open);
+    });
+    set(toggles.length === 0);
+    const entry = { set, isOpen };
+    toggles.push(entry);
+  });
+})();
+</script>
+</body>
+</html>

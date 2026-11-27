@@ -1,0 +1,59 @@
+{
+  "skill_name": "shopify-design-critique",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "can you check if the redeem points at cart widget in https://github.com/smile-io/smile-shopify-app-extensions/pull/1797 follows shopify's best practices? the code is in src/extensions/theme-app-extension/redeem-points-at-cart in /Users/candido.gomes/Documents/Projects/smile/smile-shopify-app-extensions (branch is checked out). I want to know what would get us in trouble with Built for Shopify or app review before we ship it",
+      "expected_output": "A critique of the real redeem-points-at-cart widget, scoped to storefront/theme app extension rules, citing Shopify URLs, with severity, a verdict and a not-verified list.",
+      "files": [],
+      "assertions": [
+        "Cites at least 3 distinct shopify.dev URLs",
+        "Findings carry a severity label (Blocker/High/Medium/Low or equivalent)",
+        "Gives an explicit ship/readiness verdict",
+        "Has a 'Not verified' (or equivalent) section listing checks it could not run",
+        "Discusses how the drawer widget is placed (app embed / runtime injection into the theme drawer) and its theme fragility",
+        "Checks shopper strings go through locale files",
+        "Separates hard requirements (BFS/App Store) from recommendations"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "a contractor sent us this theme app block for showing loyalty points in the cart (files in /Users/candido.gomes/.claude/skills/shopify-design-critique-workspace/fixtures/loyalty-cart-block). before I merge it, does it follow shopify's design guidelines? be specific about what to change",
+      "expected_output": "Finds the planted problems: hardcoded purple colours and Google font, Dawn-only rgb(var(--color-foreground)), rem sizes, !important and global button restyle, span buttons without names, 20px targets, outline:none, no live region, hardcoded English with empty locales, title case and exclamation copy, review request and oversized branding, editing the Dawn drawer DOM and totals by hand, external API with no loading/error copy, settings clutter including an API key, block name too long, pulse animation and transition: all.",
+      "files": [
+        "fixtures/loyalty-cart-block/"
+      ],
+      "assertions": [
+        "Flags hardcoded colours / Google font instead of inheriting the theme",
+        "Flags rgb(var(--color-foreground)) as Dawn-only / breaking on other themes",
+        "Flags !important and the global button restyle",
+        "Flags span-based +/- controls as not keyboard operable / no accessible name",
+        "Flags touch targets under 24px",
+        "Flags outline:none / missing focus indicator",
+        "Flags missing live region for the result message",
+        "Flags hardcoded English with an empty locale file",
+        "Flags the 'Rate us 5 stars' review request as an App Store violation",
+        "Flags writing into the Dawn cart drawer DOM / totals by hand",
+        "Flags the API key as a theme editor setting (exposed to the storefront)",
+        "Flags the block name length / app name in block name",
+        "Flags the infinite pulse animation / reduced motion",
+        "Flags copy problems: title case, exclamation marks, 'Error 422: invalid request'"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "here are screenshots from our staging store of the points widget on the cart page and in the cart drawer (/Users/candido.gomes/.claude/skills/shopify-design-critique-workspace/fixtures/screenshots/page-widget-fixed.png, drawer-4-fixed.png, drawer-widget-375.png). does this look like it follows shopify's guidelines for apps in the storefront? we don't have the code handy",
+      "expected_output": "A screenshot-only critique that flags the floating launcher covering a Select button, judges theme fit, copy, and the red warning message, and lists code-level accessibility checks as not verified.",
+      "files": [
+        "fixtures/screenshots/"
+      ],
+      "assertions": [
+        "Flags the floating Rewards launcher covering widget content",
+        "Lists code-level accessibility checks (keyboard, screen reader, contrast measurement) as not verified",
+        "Comments on the red 'couldn't be applied' message and whether it tells the shopper what to do",
+        "Cites at least 2 shopify.dev URLs",
+        "Gives an explicit verdict"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+[
+ {
+  "id": "intro",
+  "cues": [
+   "This is the redeem points at cart widget.",
+   "It lets logged-in shoppers turn their points into a discount, right inside the cart.",
+   "And today, it learns a new trick. It goes exactly where the merchant points."
+  ]
+ },
+ {
+  "id": "problem",
+  "cues": [
+   "Here's the problem.",
+   "Until now, the widget had to guess where to sit.",
+   "It only knew the themes and cart drawer apps that Smile had taught it about.",
+   "So if a store used a theme it had never met, the widget simply didn't show up.",
+   "No error. No warning. Just... nothing."
+  ]
+ },
+ {
+  "id": "idea",
+  "cues": [
+   "So we stopped guessing.",
+   "Now, the merchant shows us."
+  ]
+ },
+ {
+  "id": "card",
+  "cues": [
+   "In the Smile admin, open On-site content, then Redeem points at cart.",
+   "There's a brand new card: Place the widget on your store.",
+   "It lists two spots, the cart drawer and the cart page, and a little badge keeps score. Zero of two placed.",
+   "Each spot has one button. Choose on my store."
+  ]
+ },
+ {
+  "id": "picker",
+  "cues": [
+   "Click it, and your own store opens in a new tab, with the Placement Picker switched on.",
+   "Move the mouse around, and each part of the page lights up as you hover.",
+   "Found the right spot? Click it.",
+   "Then choose. Above, or below.",
+   "Hit save, and you're done. The picker sends you back to Smile."
+  ]
+ },
+ {
+  "id": "placed",
+  "cues": [
+   "Back in the admin, the card is already watching.",
+   "It checks every three seconds, so the new spot shows up on its own.",
+   "A green tick, where it's placed, and a Change spot button, in case you change your mind."
+  ]
+ },
+ {
+  "id": "advanced",
+  "cues": [
+   "Got a tricky theme? Open Advanced.",
+   "Type a CSS selector, pick a position, and save.",
+   "Clear the selector, and that placement is gone."
+  ]
+ },
+ {
+  "id": "shopper",
+  "cues": [
+   "And for shoppers?",
+   "The widget shows up right where the merchant put it, on the cart page, and in the cart drawer.",
+   "One simple rule. No placement, no widget. No more guessing."
+  ]
+ },
+ {
+  "id": "hood",
+  "cues": [
+   "Under the hood, this takes four pull requests.",
+   "Smile core stores the placements, and signs the picker links. Each link lasts thirty minutes, and works only once.",
+   "Smile UI ships the Placement Picker as its own small bundle. It only loads in a tab the admin opened.",
+   "The Shopify app extension renders the widget wherever it's placed, from one new widget endpoint.",
+   "And Smile admin brings the new card.",
+   "One nice touch: the secret token lives after the hash in the link, so it never reaches a server, or a log."
+  ]
+ },
+ {
+  "id": "open",
+  "cues": [
+   "Before it ships, there are a couple of things left to do.",
+   "All four pull requests are still drafts, and the next step is trying the whole flow in a real store.",
+   "There's also one rollout choice for the squad.",
+   "Stores that already use the widget will need a placement to keep showing it.",
+   "So we can roll it out behind a flag, or set up placements for those stores ourselves. We just need to pick one."
+  ]
+ },
+ {
+  "id": "outro",
+  "cues": [
+   "That's it. Point. Click. Placed.",
+   "Thanks for watching!"
+  ]
+ }
+]
