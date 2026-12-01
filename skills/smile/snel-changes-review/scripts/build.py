@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn a /snel-changes-page page into a team review page.
+"""Turn a changes page (the first half of the snel-changes-review skill) into a team review page.
 
 Usage:
   build.py --in <changes>/index.html --out <dir> \
@@ -37,7 +37,7 @@ def main():
 
     h = open(a.src, encoding='utf-8').read()
 
-    # The hooks the review layer relies on (see the snel-changes-page skill's contract).
+    # The hooks the review layer relies on (see section 6 of the snel-changes-review skill).
     for needle, what in [
         ('<div class="wrap">', 'a .wrap container'),
         ('<header class="card"', 'a <header class="card"> with the h1'),

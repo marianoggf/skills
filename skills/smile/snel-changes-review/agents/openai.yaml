@@ -1,5 +1,5 @@
 interface:
   display_name: "snel changes review"
-  short_description: "A snel page where reviewers accept or reject each change"
+  short_description: "A snel review page of every merchant-facing change since a date, with live votes"
 policy:
   allow_implicit_invocation: false

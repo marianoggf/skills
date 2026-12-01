@@ -15,7 +15,6 @@ Run only when typed as `/<name>`; the model never reaches for them on intent.
 - **[points-workspace](./points-workspace/SKILL.md)**: Set up a Herdr workspace with every Points Squad repo running from its own worktree.
 - **[review-then-close](./review-then-close/SKILL.md)**: Hand my PR to a fresh Orca worktree for a review, then close this one.
 - **[review-then-close-herdr](./review-then-close-herdr/SKILL.md)**: Hand my PR to a fresh Herdr space for a review, then close this one.
-- **[snel-changes-page](./snel-changes-page/SKILL.md)**: A local page with every user-facing change since a date, with working Before/After.
 - **[start-ticket](./start-ticket/SKILL.md)**: Take a Linear ticket from Todo to a pushed draft PR in one run.
 - **[working-smile-core-tickets](./working-smile-core-tickets/SKILL.md)**: Take a smile-core ticket from link to pushed draft PR, verified.
 
@@ -40,5 +39,5 @@ The model reaches for them when the task fits; they can also be typed.
 - **[smile-admin-practices-review](./smile-admin-practices-review/SKILL.md)**: Check a smile-admin diff against Ember best practices and the repo's own.
 - **[smile-core-best-practices](./smile-core-best-practices/SKILL.md)**: Where logic and endpoints go in smile-core, and what a review should not flag.
 - **[smile-internal-house-style](./smile-internal-house-style/SKILL.md)**: What to leave out when writing feature code in smile-internal.
-- **[snel-changes-review](./snel-changes-review/SKILL.md)**: Turn a changes page into a team review page on snel, with live votes.
+- **[snel-changes-review](./snel-changes-review/SKILL.md)**: Every user-facing change since a date, with working Before/After demos, as a team review page on snel with live votes.
 - **[snel-publish](./snel-publish/SKILL.md)**: Publish or read a page on snel, with the snel plugin up to date.

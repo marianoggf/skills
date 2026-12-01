@@ -39,7 +39,6 @@ Run only when typed as `/<name>`; the model never reaches for them on intent.
 - **[points-workspace](./skills/smile/points-workspace/SKILL.md)**: Set up a Herdr workspace with every Points Squad repo running from its own worktree.
 - **[review-then-close](./skills/smile/review-then-close/SKILL.md)**: Hand my PR to a fresh Orca worktree for a review, then close this one.
 - **[review-then-close-herdr](./skills/smile/review-then-close-herdr/SKILL.md)**: Hand my PR to a fresh Herdr space for a review, then close this one.
-- **[snel-changes-page](./skills/smile/snel-changes-page/SKILL.md)**: A local page with every user-facing change since a date, with working Before/After.
 - **[start-ticket](./skills/smile/start-ticket/SKILL.md)**: Take a Linear ticket from Todo to a pushed draft PR in one run.
 - **[working-smile-core-tickets](./skills/smile/working-smile-core-tickets/SKILL.md)**: Take a smile-core ticket from link to pushed draft PR, verified.
 
@@ -64,7 +63,7 @@ The model reaches for them when the task fits; they can also be typed.
 - **[smile-admin-practices-review](./skills/smile/smile-admin-practices-review/SKILL.md)**: Check a smile-admin diff against Ember best practices and the repo's own.
 - **[smile-core-best-practices](./skills/smile/smile-core-best-practices/SKILL.md)**: Where logic and endpoints go in smile-core, and what a review should not flag.
 - **[smile-internal-house-style](./skills/smile/smile-internal-house-style/SKILL.md)**: What to leave out when writing feature code in smile-internal.
-- **[snel-changes-review](./skills/smile/snel-changes-review/SKILL.md)**: Turn a changes page into a team review page on snel, with live votes.
+- **[snel-changes-review](./skills/smile/snel-changes-review/SKILL.md)**: Every user-facing change since a date, with working Before/After demos, as a team review page on snel with live votes.
 - **[snel-publish](./skills/smile/snel-publish/SKILL.md)**: Publish or read a page on snel, with the snel plugin up to date.
 
 ## [Engineering](./skills/engineering/README.md)
@@ -77,6 +76,7 @@ Run only when typed as `/<name>`; the model never reaches for them on intent.
 
 - **[address-codex-review](./skills/engineering/address-codex-review/SKILL.md)**: Act on a Codex review sitting on my PR: verify, fix, reply, resolve.
 - **[address-then-codex-review](./skills/engineering/address-then-codex-review/SKILL.md)**: Apply a list of fixes to my PR, then loop Codex reviews until it is clean.
+- **[merge-and-close](./skills/engineering/merge-and-close/SKILL.md)**: Commit, push, open and merge the PR, stop servers, close the issue, then the worktree.
 - **[pair-with-codex](./skills/engineering/pair-with-codex/SKILL.md)**: Work on one thing with Codex, taking turns until both agree.
 - **[stage-pr-review](./skills/engineering/stage-pr-review/SKILL.md)**: Code review a PR and stage the findings in my voice as a pending review.
 
@@ -88,6 +88,7 @@ The model reaches for them when the task fits; they can also be typed.
 - **[browser-access](./skills/engineering/browser-access/SKILL.md)**: How any agent reaches a browser: my Chrome first, DevTools, then an Orca tab.
 - **[creating-commits](./skills/engineering/creating-commits/SKILL.md)**: Commit the right way: no dead code, a message that matches the repo, hooks run.
 - **[draft-gh-review-comment](./skills/engineering/draft-gh-review-comment/SKILL.md)**: Draft a short, friendly review comment for someone else's PR.
+- **[feature-idea](./skills/engineering/feature-idea/SKILL.md)**: Keep feature ideas for the current repo as GitHub issues labelled `idea`.
 - **[git-commit-authorization](./skills/engineering/git-commit-authorization/SKILL.md)**: When to commit and push freely, when to ask, and what never to do without asking.
 - **[html-alternatives](./skills/engineering/html-alternatives/SKILL.md)**: N design alternatives for a piece of UI, on a copy of the real page with a picker.
 - **[mark-pr-files-viewed](./skills/engineering/mark-pr-files-viewed/SKILL.md)**: Mark translation, test and mock files as viewed so only real code stays open.

@@ -928,6 +928,16 @@ body.rv-reviewing .entry > .rv-text, body.rv-reviewing .entry > .entry-body { ba
     <div class="stage"></div>
   </section>
 
+  <section class="card entry" data-entry="positionWords">
+    <h3>The position choices say Before and After</h3>
+    <div class="why">
+      <p><span class="was">Before</span> After picking, the merchant chose <strong>Above or Below</strong>. That only reads right when the widget stacks on the element. In a row, like Dawn's Update and Check out, the widget goes beside it, and Above and Below say nothing true.</p>
+      <p><span class="now">Now</span> The choices are <strong>Before and After</strong>, as the group voted: they read right whether the widget stacks on the element or sits beside it, and they match what Smile saves. Lucas caught that only the saved value had changed, not the words (<a href="https://github.com/smile-io/smile-ui/pull/2804">ui #2804</a>).</p>
+    </div>
+    <div class="bar"><div class="seg" data-k="v" role="group" aria-label="Version"><button type="button" data-v="before" aria-pressed="false">Before</button><button type="button" data-v="after" aria-pressed="true">After</button></div><button class="linkbtn" type="button" data-reset>Start over</button></div>
+    <div class="stage"></div>
+  </section>
+
   <section class="card entry" data-entry="introDecided">
     <h3>The line under the heading stays "Shoppers only see the widget in the spots you choose."</h3>
     <div class="why">
@@ -1094,9 +1104,10 @@ function toolbar({ title, sub, row = '', note = '', close = 'Stop choosing' }) {
     ${note ? `<p class="pk-note">${note}</p>` : ''}
   </section></div></div>`;
 }
-function posSwitch(pos, active) {
+function posSwitch(pos, active, oldWords = false) {
+  const [first, second] = oldWords ? ['Above', 'Below'] : ['Before', 'After'];
   const b = (v, label) => `<button type="button" role="radio" aria-checked="${pos === v}" ${active ? `data-act="pos" data-pos="${v}" id="pos-${v}"` : 'tabindex="-1"'}>${label}</button>`;
-  return `<div class="pk-seg${active ? '' : ' inert'}" role="radiogroup" aria-label="Where the widget goes">${b('above', 'Above')}${b('below', 'Below')}</div>`;
+  return `<div class="pk-seg${active ? '' : ' inert'}" role="radiogroup" aria-label="Where the widget goes">${b('above', first)}${b('below', second)}</div>`;
 }
 function modeSwitch(browsing = false) {
   return `<div class="pk-seg inert" role="radiogroup" aria-label="What your clicks do"><button type="button" role="radio" aria-checked="${browsing}" tabindex="-1">Browse store</button><button type="button" role="radio" aria-checked="${!browsing}" tabindex="-1">Pick an element</button></div>`;
@@ -1107,8 +1118,8 @@ function pickedTitle(v, pos) {
   return pos === 'above' ? `The widget goes above “${label}”` : `The widget goes below “${label}”`;
 }
 const pickedSub = (v) => (v === 'after' ? COPY.picked : COPY.pickedOld);
-function pickedRow(pos, { posActive = false, saveAct = false, saving = false } = {}) {
-  return `${posSwitch(pos, posActive)}<span class="pk-spacer"></span><button type="button" class="pk-btn inert">Pick again</button><button type="button" class="pk-btn primary${saveAct ? '' : ' inert'}" ${saveAct ? 'data-act="save" id="kp-save"' : ''} ${saving ? 'disabled' : ''}>${saving ? 'Saving…' : 'Save'}</button>`;
+function pickedRow(pos, { posActive = false, posOld = false, saveAct = false, saving = false } = {}) {
+  return `${posSwitch(pos, posActive, posOld)}<span class="pk-spacer"></span><button type="button" class="pk-btn inert">Pick again</button><button type="button" class="pk-btn primary${saveAct ? '' : ' inert'}" ${saveAct ? 'data-act="save" id="kp-save"' : ''} ${saving ? 'disabled' : ''}>${saving ? 'Saving…' : 'Save'}</button>`;
 }
 
 /* ---------- Entries ---------- */
@@ -1371,6 +1382,24 @@ E.drawerOnCart = {
     return `<p class="sim">Cart drawer spot saved as <code>${saved}</code>.</p>` +
       store({ real: true }).replace('<div class="total">', `${before ? realWidget() : ''}<div class="total">`) + '</div>' + note;
   },
+};
+
+E.positionWords = {
+  init: () => ({ pos: 'below' }),
+  render: ({ v, pos }) => {
+    const old = v === 'before';
+    const tb = toolbar({ title: 'Check the preview', sub: COPY.picked, row: pickedRow(pos, { posActive: true, posOld: old }) });
+    const note = old
+      ? '<p class="sim bad" role="status">Above and Below name a direction, so they stop fitting when the widget sits beside the element in a row.</p>'
+      : '<p class="sim good" role="status">Before and After name an order, so they fit a stacked layout and a row alike.</p>';
+    return store({ previewAt: pos, picked: true }) + tb + note;
+  },
+  act(st, act, redraw, b) {
+    if (act !== 'pos') return;
+    st.pos = b.dataset.pos;
+    return `pos-${st.pos}`;
+  },
+  cue: ({ pos }) => (pos === 'below' ? '#pos-above' : null),
 };
 
 E.browseOffCart = {

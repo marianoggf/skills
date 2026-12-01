@@ -1,42 +1,230 @@
 ---
 name: snel-changes-review
 description: >
-  Turn a changes page made by /snel-changes-page into a team review page on
-  snel, where named reviewers accept or reject each change one at a time,
-  leave an optional comment on a reject, and see each other's votes live.
-  Builds it with this skill's script, lets the user try it locally with a
-  stand-in for snel, and publishes it to snel when asked. Only on the literal
-  string "/snel-changes-review" typed in the message, never on intent or a
-  similar-looking request.
-argument-hint: "<changes page: local path or snel URL> [reviewers] [snel name] [publish]"
+  From the commits on a piece of work since a given date and time to a team
+  review page on snel like https://placement-review.snel.smilehq.co: one card
+  per change a merchant or shopper would notice, each with a working
+  Before/After copy of the real UI, where named reviewers accept or reject
+  each change one at a time, comment, and see each other's votes live. Also
+  changes a review page that is already published. Builds it locally, lets the
+  user try it with a stand-in for snel, and publishes it when asked. Only on
+  the literal string "/snel-changes-review" typed in the message, never on
+  intent or a similar-looking request.
+argument-hint: "<since: date and time, or a review page to change> [PRs, branches or ticket] [reviewers] [snel name] [publish]"
 disable-model-invocation: true
 ---
 
 # snel changes review
 
-The page at `reference/example.html` is the finished example: the Widget
-Placement review, published as https://placement-review.snel.smilehq.co. Its
-review layer lives in `assets/review.css` and `assets/review.js`, and
-`scripts/build.py` puts that layer on top of any page that keeps the
-/snel-changes-page contract. Reuse them; don't rebuild the layer by hand.
+One run, from commits to a review page. The finished example is
+`reference/example.html`: the Widget Placement review, published as
+https://placement-review.snel.smilehq.co (copied from its live version; keep it
+the latest, section 10). The run has two halves: write the changes, a plain
+page of cards with working demos (`reference/changes-example.html` is that
+half on its own, before the review layer), then `scripts/build.py` puts the
+review layer (`assets/review.css`, `assets/review.js`) on top of it. Reuse the
+example's CSS, demo script and the assets rather than redesigning or
+rebuilding the layer by hand. Everything below was asked for by the user while
+that page was built.
 
 ## 1. Inputs
 
-- **The changes page.** A local `index.html` made by /snel-changes-page, or a
-  snel URL: `snel pull <name>` into the scratchpad first (never fetch a snel
-  address). If none is named, use the newest `*-changes*/index.html` in the
-  session scratchpad and say which one in a line.
+- **Since.** A date and time. Without a time zone, it is Argentina time
+  (UTC−3). Without a time, ask.
+- **What work.** PRs, branches or a ticket from the message; else the current
+  branch's PR and the PRs it says it works with (its description, sibling
+  branches with the same name in `~/.herdr/worktrees/<repo>/`). Name the PRs
+  you found in one line before building, so a wrong guess shows early.
 - **Reviewers.** Emails and full names, from the message. When the message
   names people without emails, look them up with `snel people search "<name>"
   --json`; when two people match, ask which. When the message names nobody,
   ask. The page's author can be a reviewer.
-- **No video.** A review page has no video, even when the user hands one over: a
-  walkthrough goes stale with every change. Home has a static welcome card in its place
-  (section 5). If the user asks for one anyway, say why it was removed and ask.
 - **Name on snel.** From the message, else `<topic>-review` (lowercase,
   dashes).
+- **Where.** The session scratchpad: the changes in
+  `<scratchpad>/<topic>-changes/index.html`, the review page built from them
+  in `<scratchpad>/<topic>-review/`. When the user asks for a new version of
+  an existing page, write new folders next to the old ones (`-v2`) and leave
+  those as they are.
+- **A review page that already exists** (a snel URL or name, or "change N
+  on the review"): skip to section 10. `snel pull <name>` it into the
+  scratchpad first; never fetch a snel address.
+- **No video.** A review page has no video, even when the user hands one over: a
+  walkthrough goes stale with every change. Home has a static welcome card in its place
+  (section 11). If the user asks for one anyway, say why it was removed and ask.
 
-## 2. Build
+## 2. Which changes go in
+
+- `git fetch`, then list the commits after the cutoff on every branch
+  (`git log origin/<branch> --since=<ISO with offset>`). Read each commit's
+  diff, not only its message.
+- **One card per change a user would notice:** copy, layout, a control added
+  or removed, a flow that behaves differently, a bug they could hit. Leave out
+  tests, refactors, auto-translations, wire-format or API renames, and
+  anything with no visible effect.
+- **Net change since the cutoff.** When later commits undo or redo earlier
+  ones, show the difference between the cutoff and now, not each step. Read
+  "before" from the code at the cutoff (`git show <first commit>^:<path>`) and
+  "after" from HEAD.
+- If a change you were not told about turns up, include it. If you are unsure
+  whether something is visible, leave it out and say so in the reply.
+
+## 3. Card layout (as in the example)
+
+- **Header:** the title only, like "Widget Placement: changes since Nov 23". No
+  intro paragraph, no link list, no legend, no buttons. Keep that "Topic:
+  changes since <date>" shape: the review layer splits the h1 at its colon
+  into its header's title ("Widget Placement") and the grey line under it
+  ("12 changes since Nov 23").
+- **One section, Changes.** Every card is a change, fixes and settled
+  decisions included: no Fixes, Decided or Open questions headings. A
+  settled decision says what was decided and why; one that changed nothing
+  since the cutoff says so.
+- **New changes go at the end.** A change added after the page exists is
+  appended after the last card, never inserted among the others, so the
+  numbers the team has already seen don't move.
+- **Cards:** numbered in order across the page, collapsible, and only one open
+  at a time; the first is open on load. The card title says the change in one
+  line. A small tag before it says where it shows (Admin, Picker, Store cart,
+  or whatever the surfaces are called). Under the title, the description in `<div class="why">`, easy to
+  skim: a `<p>` starting `<span class="was">Before</span>` and one starting
+  `<span class="now">Now</span>` (red and green labels), each a sentence or
+  two. Bold the one phrase that carries the change; use a short list when
+  there are several effects or steps. A `<p class="note">` (muted, small)
+  only when the card is wrong or misleading without it (a caveat the vote
+  depends on, like "isn't strictly true until #1972 lands"), close to never:
+  no side remarks, no "as before" for what didn't change, no "no change
+  since <date>", no where-it-applies scope, no "the demo/check shows no …",
+  no why-it-happens on some themes. Seven such notes on the placement review
+  were cut to one on request. Use formatting sparingly: one or two bolds per card,
+  not every noun. Then the copy, then "In <repo> #<n>" linking the PR.
+- **The description says what the merchant sees, never how the code does
+  it.** No mechanism (modal, popover, transform, selector, top layer), no
+  list of causes, no note on how it was tested, recorded or reproduced, and
+  no PR link inside it. Before and Now are a sentence or two each, and a
+  `note` only under the rule above.
+- **Friendly, and in bullets when there is more than one point.** Write it
+  the way you'd tell a teammate: a short, warm lead after the label ("The
+  warning was easy to miss.", "The warning sits where you're already
+  looking."), then a `<ul>` of short points, one fact each, instead of a
+  dense paragraph. Speak to the reader ("takes you straight to…", "so it's
+  clear why…"), say what a person felt or suggested in plain words
+  ("didn't spot it", "suggested"), and avoid stiff report phrasing ("sat
+  above everything", "asked for it to"). The list goes right after its
+  label's `<p>`, so the Before/Now boxes take it along. Read the two cards next to it first
+  and match their length and tone: a card that reads like a bug report next
+  to cards that read like release notes is wrong, however accurate.
+- **Contested copy or behaviour** the team hasn't agreed on gets an extra "In
+  review" tag and a short callout: the issue, what was suggested, the proposal.
+  Keep the callout short; the user will ask to cut it otherwise.
+
+## 4. The copies
+
+- Recreate the real UI from the code, in the host's look (the Shopify admin's
+  Polaris look for admin screens, the real storefront look for storefront
+  ones, the real toolbar or dialog for overlays). Invented surroundings are
+  fine; say so in the reply.
+- **Colours come from the real UI, never a guess.** Close to the real thing
+  is the aim; exact is a bonus, a different hue is a bug. For an admin
+  screen, read each colour from smile-admin's
+  `app/assets/styles/polaris-tokens.css` (the `:where(:root)` block, not
+  `p-partial-theme-admin-next`), picked by the element's `tone`:
+  `s-banner tone="warning"` is `--p-color-bg-surface-warning` `#fff1e3` with
+  `--p-color-text-warning` `#5e4200` text and a triangle icon in the same
+  colour; `s-badge tone="warning"` is `--p-color-bg-fill-warning` `#ffd6a4`;
+  yellow `#ffeb78` is `caution`, not `warning`. An off `s-switch` is a light
+  track with a grey knob on the left, not a faded on switch. Give each mock
+  colour its own page token, with a comment naming the Polaris token it
+  copies, and a dark twin. When the user has a screenshot of the real screen,
+  put the copy beside it (or sample its pixels) and match before publishing.
+- **Never a video.** No screen recording, mp4, GIF or player in a card, not
+  even a recording of a real bug someone hit: rebuild the bug in the copy, so
+  Before shows it and After shows the fix, both clickable. A recording you
+  made while investigating stays out of the page.
+- When where an overlay sits is the change (the picker's toolbar squeezed
+  into a drawer, say), lay it over the store copy instead of in the strip
+  under it, so its position is what the demo shows (`floatingToolbar` and
+  `E.drawerPopover` in `reference/example.html`).
+- A Before/After toggle on every card where it applies, After selected.
+  Every card gets a UI demo, settled decisions too: there, Before is what it
+  said or did for a while and After is what was decided (e.g. the heading line in
+  the interim wording, then the original). A card with only text reads as
+  missing something.
+- **Make it interactive only where the change is about an interaction**, and
+  only that interaction: a dialog opens from the trash, Remove closes it, a
+  save shows its result. Nothing beyond the change.
+- **Start where the merchant starts, with controls that exist.** Every button
+  in a demo is one the product really has, in the place it really has it.
+  When the change happens by itself (a check on load, an automatic add, a
+  redirect), start the demo on the real action that leads to it, such as the
+  admin's "Choose on my store", never on a button made up to kick it off
+  (an "Open the link from Smile" drawn on the storefront reads as a real
+  button the merchant would see).
+- **The result must be unmistakable after the click.** If the difference only
+  shows after an action (a save, a background check), animate it slowly enough
+  to watch (about 1.5 s per step) and label what happened. A Before and After
+  that look the same until you guess the right click is a bug.
+- **Click hint:** a soft, light-blue, slowly pulsing glow on the exact control
+  to click next, still under reduced motion. It moves to the next control after
+  each click (trash, then Remove), stops once the change has been shown, and
+  Reset or Start over brings it back. The glow is the instruction: **no
+  "Try it:" line and no numbered step list** ("1. Smile admin 2. Theme editor
+  3. Back in Smile") under the toggle; they were removed as noise. Even "The
+  Cart page spot was just removed. Click the Cart drawer's Save and watch where
+  focus goes." was called redundant: the glow is enough. Not banned outright,
+  but a line goes in only when the demo truly can't be followed without it,
+  which is close to never; when in doubt, leave it out and make the demo or
+  the description carry it.
+- **No purple dashed "what changed" outlines.** Dashed boxes only when they are
+  part of the real UI being copied.
+- Scenario switches (what the server answers, for example) sit in their own
+  labelled group, like "What Smile answers to Save:".
+
+## 5. Look and checks
+
+- One self-contained `index.html`: inline CSS, JS and SVG; images inline as
+  data URIs.
+- Colours as tokens on `:root`, with a dark set under
+  `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }`
+  and the same set again under `:root[data-theme="dark"]`, so a `data-theme`
+  on `<html>` can force light or dark (the review page's Settings does);
+  respect reduced motion; works at phone width with no horizontal scroll.
+- Check it headless before showing it: Chrome at 1280 and 390 wide, light and
+  dark (`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --screenshot=… --window-size=…`
+  and `--dump-dom`), and click through each flow if Playwright is available.
+- Long builds can go to a subagent: give it the cutoff, the branches and
+  worktrees, this skill's path and the examples' paths, and tell it to write
+  only the changes page (sections 2 to 6), not to edit repos, not to publish
+  and not to use the user's Chrome.
+
+## 6. Keep the hooks build.py needs
+
+`scripts/build.py` puts the voting layer on top of the changes page, so the
+page must keep these hooks. It refuses a page that misses one.
+
+- One `index.html` with `<meta charset="utf-8">`, a `<div class="wrap">`
+  holding everything, and the title as `<header class="card"><h1>…</h1></header>`,
+  the header first inside `.wrap`.
+- One `<h2>Changes</h2>` directly inside `.wrap`, before the first card, and
+  no other `<h2>` there. New cards are appended after the last one.
+- Each card as `<section class="card entry" data-entry="<key>">`: a unique,
+  stable key in camelCase (`rowRemove`, `keepPreview`), then
+  `<h3><span class="tag">Area</span>Title</h3>`, then `<div class="why">`, then
+  the `.bar` with the Before/After toggle when there is one, the `.stage`, and
+  `<p class="pr">In <a …>repo #n</a></p>` last. Keep the PR link and the tag as
+  their own elements: the review page removes them.
+- The collapse script from the example, which wraps each card's body in
+  `.entry-body` and turns its `<h3>` into a `.entry-toggle` button.
+- A global `toast(message)` function and a `#toast` element.
+- The dark tokens guarded as in section 5 (`:root:not([data-theme="light"])`
+  inside the media query, repeated under `:root[data-theme="dark"]`), or the
+  review page's Light / Dark setting has nothing to switch. `--cue` and
+  `--cue-glow` (the light-blue glow on demo cues) are reused by the review
+  layer; it falls back to its own blue without them.
+- Close every tag. A stray `/div>` (missing its `<`) breaks the layout of
+  everything after it.
+
+## 7. Build
 
 ```bash
 python3 ~/.claude/skills/snel-changes-review/scripts/build.py \
@@ -45,7 +233,7 @@ python3 ~/.claude/skills/snel-changes-review/scripts/build.py \
 ```
 
 It never edits the changes page. It refuses a page that misses a hook the
-layer needs (see the contract in /snel-changes-page) or that is already a
+layer needs (section 6) or that is already a
 review page. It also adds snel's `snel.js` module and its nav and comments
 scripts, removes the area pills from the card titles and the "In <repo> #<n>"
 lines, and sets the `<title>` (2 to 4 words).
@@ -55,7 +243,7 @@ the page's inline scripts; review.js waits for `snel:ready`. Any new code that
 touches snel must do the same, or the live page loads signed out at random
 (the first published version did).
 
-## 3. Try it locally
+## 8. Try it locally
 
 ```bash
 python3 ~/.claude/skills/snel-changes-review/scripts/preview.py <scratchpad>/<topic>-review [--seed]
@@ -77,7 +265,7 @@ can't vote at all: voting needs snel's sign-in and database.
 When testing it yourself in Chrome, the tab shares the user's localStorage:
 save `mock-snel:<email>` before voting and put it back after.
 
-## 4. Publish
+## 9. Publish
 
 Only when the message asks for it ("push it to snel", "publish"). Follow the
 `snel-publish` skill's update check, then:
@@ -110,34 +298,33 @@ of header work). When it moved, `snel pull` it, check that its review layer
 from, and put your change on the pulled page, never publish your older
 copy over theirs.
 
-## 4b. Changing a published page
+## 10. Changing a published page
 
 The user sends one small change at a time, often with a screenshot. For each:
 
 1. Change only what was asked. Keep a backup (`index.before-<what>.html`).
 2. Make the same change in `assets/review.css` / `assets/review.js` when it
-   is about the review layer, and add it to section 5 below. Content changes
+   is about the review layer, and add it to section 11 below. Content changes
    (descriptions, removing a change, a new demo) go in the page only, and in
-   /snel-changes-page's example when they are about how pages should look.
+   sections 3 and 4 when they are about how pages should look.
    For a layer change, edit the assets first, then put them on the newest
    published page with `python3 ~/.claude/skills/snel-changes-review/scripts/relayer.py
    <pulled dir>/index.html`: it swaps the page's review CSS and script for
    the assets and keeps the page's reviewers and content, so you never
    hand-edit the same change twice and another session's content survives.
 3. Syntax-check every inline `<script>` (extract each and `node --check`),
-   rebuild the preview (section 3), check it in Chrome with JS (what is
+   rebuild the preview (section 8), check it in Chrome with JS (what is
    shown, which hash you land on, computed styles) and a screenshot, and
    close your tabs. Then publish only if asked. Copy the published page to
    `reference/example.html` so it stays the latest.
 4. **A new change goes at the end**, after the last card, under the page's
    one Changes heading (no Fixes or Decided sections). Never insert it among
    the existing cards: that renumbers the changes the team has already seen.
-   Give it its own `E.<key>` demo, built the way /snel-changes-page's
-   section 4 says: it starts on a control the product really has (for a
+   Give it its own `E.<key>` demo, built the way section 4 says: it starts on a control the product really has (for a
    change that happens by itself, the action that leads to it), never on a
    made-up one. **Never a video in a card**, not even a recording of the
    real bug: rebuild it as a clickable Before/After like the other cards.
-   Write its description the way /snel-changes-page's section 3 says (what
+   Write its description the way section 3 says (what
    the merchant sees, Before and Now a sentence or two each, no mechanism,
    no notes on how it was recorded or tested), and read the cards around it
    first so it matches them. Before publishing, open the new card next to
@@ -160,7 +347,7 @@ The user sends one small change at a time, often with a screenshot. For each:
    live on; for one control, that control in its real surroundings (the
    footer row with its neighbours), current one first for comparison. Never
    made-up content when the live page has the real thing (`snel pull` it).
-   Once the user picks, build it into the assets, describe it in section 5
+   Once the user picks, build it into the assets, describe it in section 11
    as "picked from N proposals", and drop what the pick replaces.
 
 **Copy that changes in the app** (the user drops a sentence, renames a
@@ -168,7 +355,7 @@ button): change the app code with its test and translations, then make the
 page match (`COPY` in the page script and any description quoting it), then
 rebuild and preview.
 
-## 5. What the page does (all asked for by the user; keep it)
+## 11. What the review page does (all asked for by the user; keep it)
 
 - **Data.** One `snel.db` document per reviewer in the page's `reviews`
   collection, keyed by `createdBy`, holding `{ verdicts: { <card key>: { v:
@@ -463,7 +650,8 @@ rebuild and preview.
   accepted" confetti or toast and no all-approved stamp; finishing shows
   only "That's all 12" even if it unlocks unanimous changes.
 
-## 6. Hand it over
+## 12. Hand it over
 
-Reply briefly: the local path, the preview link, and the snel link when
-published. Open local files with `open`, never file:// links.
+Open the preview with `open` (never file:// links) and reply briefly: the
+local path, the preview link, the list of changes, anything invented or
+unsure in the demos, and the snel link when published.
