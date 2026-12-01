@@ -133,7 +133,7 @@ The model reaches for them when the task fits; they can also be typed.
 
 ## [Personal](./skills/personal/README.md)
 
-Personal admin: rent and invoices. In Spanish, like the work they do.
+Personal admin: rent, invoices and the vacations list. In Spanish, like the work they do.
 
 ### Model-invoked
 
@@ -142,6 +142,7 @@ The model reaches for them when the task fits; they can also be typed.
 - **[aumento-alquiler](./skills/personal/aumento-alquiler/SKILL.md)**: Prepare the rent increase message and leave it unsent in WhatsApp.
 - **[calcular-aumento-alquiler](./skills/personal/calcular-aumento-alquiler/SKILL.md)**: Calculate the rent adjustment from the contract and the ICL index.
 - **[factura](./skills/personal/factura/SKILL.md)**: Issue a Factura C in ARCA, for the rent or for professional fees.
+- **[vacations-todo-list](./skills/personal/vacations-todo-list/SKILL.md)**: Keep the list of things to do for the vacations, and read it back.
 
 ## Not in this repo
 
