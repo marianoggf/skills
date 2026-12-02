@@ -59,10 +59,12 @@ are the same on both. Only these change on Herdr:
 - **Step 0**: the new worktree is a git worktree with its own Herdr space.
 - **Stage 1**: `start-ticket` gets one extra line, given in step 1.
 - **The review skill**: every `review-then-close` in this skill means
-  `review-then-close-herdr`. It makes the review worktree with git under
-  `~/.herdr/worktrees`, opens the reviewer in a new Herdr space, and closes this
-  worktree and its space through `close-worktree-safe`.
-- **The loop terminal**: point 4 of the handoff block opens it as a Herdr tab.
+  `review-then-close-herdr`. It makes no second worktree: it opens the reviewer
+  in a new tab of this same space, renames the space 🔍, and closes only this
+  session's tab. So on Herdr "the review worktree" below is this worktree,
+  still on the PR branch.
+- **The loop terminal**: point 4 of the handoff block opens it as a Herdr tab,
+  and point 5 skips the checkout, since the branch is already there.
 
 ## Authorization
 
@@ -76,11 +78,11 @@ list, and nothing more:
 - stage 1: `git commit`, `git push -u origin HEAD`, the draft PR, and the two
   Linear writes (assignee → me, state → In Progress)
 - stage 2, full route: fixing failing specs on this branch and pushing that fix,
-  creating one review worktree (an Orca worktree, or on Herdr a git worktree
-  and its Herdr space), opening one terminal in it, and closing this worktree
-  (and on Herdr its space)
+  on Orca creating one review worktree, opening one terminal in it and closing
+  this worktree; on Herdr stopping this session's background processes,
+  renaming this space, opening one tab in it and closing this session's tab
 - stage 3, full route, in the review worktree: opening one further terminal
-  there for the Codex loop, and in that terminal `gh pr checkout <n>` plus
+  there for the Codex loop, and in that terminal `gh pr checkout <n>` (Orca only) plus
   everything `address-then-codex-review` authorizes on this one PR — editing
   code, committing and pushing to its head branch, posting the Codex trigger
   comment, replying to every Codex thread, resolving the ones it rejects. The
@@ -285,7 +287,10 @@ one session holding both pays for the first on every turn of the second.
    `$HC_TERMINAL_ID`. The loop needs the findings, not the reading that produced them,
    and a fresh context does not carry four Codex rounds on top of a whole
    review. Report that it started, and stop.
-5. The line for that terminal: `gh pr checkout <n>` first, without asking, since
+5. The line for that terminal. On Herdr the worktree is already on the PR
+   branch: check that `git branch --show-current` is the PR's head branch and
+   `git status --porcelain` is empty, stop and report if not, and skip the
+   checkout. On Orca: `gh pr checkout <n>` first, without asking, since
    this chain's token authorizes it and no hook blocks it; the worktree the PR
    was written in is closed by then, so the branch is free. If git refuses
    because the branch is checked out elsewhere, `git worktree prune` and one

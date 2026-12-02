@@ -38,7 +38,7 @@ Run only when typed as `/<name>`; the model never reaches for them on intent.
 - **[merge-my-approved-pr](./skills/smile/merge-my-approved-pr/SKILL.md)**: Merge one approved PR of mine and follow its deploy to production.
 - **[points-workspace](./skills/smile/points-workspace/SKILL.md)**: Set up a Herdr workspace with every Points Squad repo running from its own worktree.
 - **[review-then-close](./skills/smile/review-then-close/SKILL.md)**: Hand my PR to a fresh Orca worktree for a review, then close this one.
-- **[review-then-close-herdr](./skills/smile/review-then-close-herdr/SKILL.md)**: Hand my PR to a fresh Herdr space for a review, then close this one.
+- **[review-then-close-herdr](./skills/smile/review-then-close-herdr/SKILL.md)**: Hand my PR to a new tab of the same Herdr space for a review, then close this tab.
 - **[start-ticket](./skills/smile/start-ticket/SKILL.md)**: Take a Linear ticket from Todo to a pushed draft PR in one run.
 - **[working-smile-core-tickets](./skills/smile/working-smile-core-tickets/SKILL.md)**: Take a smile-core ticket from link to pushed draft PR, verified.
 

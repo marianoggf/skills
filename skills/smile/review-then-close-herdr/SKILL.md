@@ -2,37 +2,39 @@
 name: review-then-close-herdr
 description: >-
   The Herdr version of review-then-close, for sessions running in a Herdr
-  space instead of an Orca worktree. Hand my own open PR to a fresh worktree
-  and Herdr space where a separate Claude, on the
-  most capable model at an effort chosen from the PR's risk, reviews it
-  without posting anything and hands its findings to a second terminal there
-  through two files, then close the worktree this was typed in. Makes CI green
+  space instead of an Orca worktree. Hand my own open PR to a new tab of this
+  same space, where a separate Claude, on the most capable model at an effort
+  chosen from the PR's risk, reviews it without posting anything and hands its
+  findings to a further tab there through two files, then close only the tab
+  this was typed in. The worktree and its space stay. Makes CI green
   first: a red PR is not ready for a review. Only on the literal string
   "/review-then-close-herdr" typed in the message, or when
   full-ticket-run invokes it, never on intent or a similar-looking
   request.
 ---
-# Review elsewhere, then close here
+# Review in a new tab, then close this one
 
 ## Trigger
 
 Use this skill if and only if the message contains the exact literal string "/review-then-close-herdr" (case-insensitive, anywhere in the message), or `full-ticket-run` invokes it. Do NOT trigger it on meaning or intent — "review my PR and close this", "spin off a review", "we're done, get a second opinion", or a PR URL on its own must NOT invoke it unless that literal token is present. If the token is absent, ignore this skill completely, however similar the request looks.
 
 The work on this worktree is done and its PR is open. Make sure CI agrees, send
-the PR to a second pair of eyes in a worktree of its own, marked 🔍 so it
-stands out in the card list, and then close this one. The review never runs in
-a tab of this worktree's space: closing this space would kill it.
+the PR to a second pair of eyes in a new tab of this same space, mark the space
+🔍 so it stands out, and then close only this tab.
 
-Everything matches `review-then-close` except where Orca was used: the worktree
-is made with git under `~/.herdr/worktrees`, the card is a Herdr space, the
-terminals are Herdr tabs, and the close in step 5 runs `close-worktree-safe`'s
-Herdr path.
+Unlike the Orca `review-then-close`, there is no second worktree. The PR branch
+is already checked out here with its dependencies installed, so the reviewer
+and the later Codex loop run in this worktree as they are, and no checkout is
+needed. The reviewer's independence comes from being a fresh session, not from
+another folder. What this tab has to do before it goes is leave the worktree
+clean and quiet for them (step 2).
 
 ## Authorization
 
 Typing `/review-then-close-herdr` is the go-ahead for: fixing failing specs on
-this branch and committing and pushing that fix, creating one worktree and one
-Herdr space for it, and closing this worktree and its space in step 5. It is not a
+this branch and committing and pushing that fix, stopping background processes
+this session started, renaming this space, opening one tab in it, and closing
+this session's own tab in step 5. It is not a
 go-ahead to post anything on GitHub or Linear, in either worktree.
 
 ## 0. Resolve the PR and its repo
@@ -55,15 +57,15 @@ Check the PR with
   `/code-review` followed by `code-review-preact`;
   smile-shopify-app-extensions → `/code-review` followed by
   `code-review-preact`, plus `shopify-design-critique` when the diff changes UI.
-- The new worktree belongs in the PR's repo. Its main checkout is
-  `~/Projects/<repo>`; if that folder does not exist, stop and report.
+- The current branch must be the PR's `headRefName`. If it is not, stop and
+  report: the review and the loop rely on this worktree being on the PR branch.
 - The size and the file list decide the reviewer's effort in step 4. Record
   them; do not fetch the diff here, the reviewer does that in its own context.
 
 ## 1. CI must be green before anyone reviews
 
-A reviewer's time on a red PR is wasted, so this gate comes before the worktree
-is created.
+A reviewer's time on a red PR is wasted, so this gate comes before the reviewer
+starts.
 
 ```text
 gh pr checks <n> --repo <owner/repo> --json name,state,bucket,link
@@ -89,29 +91,27 @@ problem, it needs changes outside the PR's scope, or two approaches look equally
 plausible. Never mark a spec pending or skip it to turn CI green, and never
 `--no-verify` the commit.
 
-## 2. Create the review worktree
+## 2. Leave the worktree clean and quiet
 
-From the main checkout, without switching it:
+The reviewer and the loop inherit this folder, so hand it over in the state the
+PR is in on GitHub, with nothing of this session still running in it.
 
-```text
-git -C ~/Projects/<repo> fetch --quiet origin main
-git -C ~/Projects/<repo> worktree add --detach ~/.herdr/worktrees/<repo>/review-pr-<number> origin/main
-```
+- `git status --porcelain` is empty (ignored files such as copied config and
+  `node_modules` do not count). Anything left → stop and report what it is; do
+  not commit, stash or discard it to get past this step.
+- `git rev-list @{u}..HEAD` is empty: every commit is pushed. Otherwise stop
+  and report.
+- Stop the background work this session started: dev servers, watchers,
+  `run_in_background` commands, Monitors. Check with
+  `pgrep -fl -- "<worktree path>"` and the `lsof -a -d cwd` of each candidate,
+  and kill the ones that belong to this session. A leftover dev server keeps
+  writing caches into the tree and holds its port for the loop. A process this
+  session did not start → leave it and name it in the report.
 
-Detached on `origin/main`: the reviewer reads the PR through its own skill and
-never needs the branch, and the loop terminal checks the branch out later.
+## 3. Rename the space with the 🔍 prefix
 
-If `~/.herdr/worktrees/<repo>/review-pr-<number>` already exists, find its space
-in `herdr-app ls` and read its terminals with `hc read <terminal> --lines 40`.
-A reviewer still working there → stop and report; an exited reviewer or an idle
-shell → `herdr-app do space.close --id <space id> --confirmed true`, then
-`git -C ~/Projects/<repo> worktree remove --force <path>`, and continue, saying
-so in the report.
-
-## 3. Name the card with the 🔍 prefix
-
-The space gets its name when it is created in step 4:
-`🔍 Review <subject>`.
+`herdr-app do space.rename --id <this space's id> --name "🔍 Review <subject>"`,
+where the space is the one in `herdr-app ls` whose tabs hold `$HC_TERMINAL_ID`.
 
 `<subject>` follows the naming rules in `change-workspace-name`: what the PR
 does, in three or four plain words, no ticket id, no PR number. The 🔍 is the
@@ -121,11 +121,11 @@ emoji in front of it.
 ## 4. Start the reviewer
 
 ```text
-herdr-app do space.new --name "🔍 Review <subject>" --folder <path> --tab Review --argv '["claude","--settings","/Users/mariano/.claude/auto-prompt.json","--model","fable","--effort","<effort>"]' --task "<brief>"
+herdr-app do tab.new --space <this space's id> --name Review --folder <this worktree> --focus false --argv '["claude","--settings","/Users/mariano/.claude/auto-prompt.json","--model","fable","--effort","<effort>"]' --task "<brief>"
 ```
 
-It prints `{space, tab, terminal}`; keep all three. `--task` is the agent's
-first message, so there is no separate wait and send.
+It prints the new tab and terminal; keep both. `--task` is the agent's first
+message, so there is no separate wait and send.
 
 `--settings /Users/mariano/.claude/auto-prompt.json` sets `CLAUDE_AUTO_PROMPT=1`, marking the session as launched by an agent. Keep it on every launch that sends the session a prompt.
 
@@ -168,20 +168,32 @@ points; the wording below is the shape, not a script:
 Then confirm it started: `hc read <terminal> --lines 40` a few
 seconds after the send. The brief must be accepted and the agent working, not
 an error about the model, the flags, or a missing login. If it did not start,
-report exactly what the terminal shows and **stop**: do not close this
-worktree while the review has not begun.
+report exactly what the terminal shows and **stop**: do not close this tab
+while the review has not begun.
 
-## 5. Report, then close
+## 5. Report, then close this tab
 
-One or two lines: what CI needed (nothing, a rerun, or a fix and its SHA), the
-new card's name, the model and effort that ran, and that the review is under
-way there. Print this **before** the close, because the close ends this
-terminal.
+One or two lines: what CI needed (nothing, a rerun, or a fix and its SHA), what
+step 2 stopped, the space's new name, the model and effort that ran, and that
+the review is under way in its tab. Print this **before** the close, because
+the close ends this terminal.
 
-Then invoke `close-worktree-safe`. Its checks are the checks: unpushed commits,
-uncommitted changes, or a busy tab here keep this worktree open (a pinned tab
-makes it ask first), and the review keeps running in the other space regardless. Do not add a second
-round of the same checks here, and do not pass any override.
+Then close this session's own tab, and nothing else. Step 2 already did the
+checks that matter here, and the worktree and its space stay, so this is not
+`close-worktree-safe`, and not `close-tab-safe` either: that one would weigh the
+reviewer's tab as work at risk, when it is the reason this tab can go.
+
+1. Find this tab: the one in `herdr-app ls` whose terminals include
+   `$HC_TERMINAL_ID`. If it holds another terminal besides this one that is not
+   an idle shell, stop and report it instead of closing.
+2. Pinned check:
+   `python3 -c "import json;print(json.load(open('$HOME/.config/herdr-app/shared.json')).get('tabs.pinned',{}).get('<tab id>',False))"`.
+   Pinned → leave it open and say so; never remove a pin from here.
+3. `herdr-app do tab.close --id <tab id> --confirmed true`.
+
+The space then holds the Review tab and, later, the Codex loop tab. Closing the
+space and the worktree when the PR is done is left to me, through
+`close-worktree-safe`.
 
 ## No Claude attribution
 
