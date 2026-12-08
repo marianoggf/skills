@@ -142,6 +142,7 @@ The model reaches for them when the task fits; they can also be typed.
 - **[aumento-alquiler](./skills/personal/aumento-alquiler/SKILL.md)**: Prepare the rent increase message and leave it unsent in WhatsApp.
 - **[calcular-aumento-alquiler](./skills/personal/calcular-aumento-alquiler/SKILL.md)**: Calculate the rent adjustment from the contract and the ICL index.
 - **[factura](./skills/personal/factura/SKILL.md)**: Issue a Factura C in ARCA, for the rent or for professional fees.
+- **[ticket-ambiente-casa](./skills/personal/ticket-ambiente-casa/SKILL.md)**: Write the Linear ticket to model one more area of the house in El hogar, from its Drive folder.
 - **[vacations-todo-list](./skills/personal/vacations-todo-list/SKILL.md)**: Keep the list of things to do for the vacations, and read it back.
 
 ## Not in this repo
