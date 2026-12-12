@@ -77,6 +77,7 @@ Run only when typed as `/<name>`; the model never reaches for them on intent.
 - **[address-codex-review](./skills/engineering/address-codex-review/SKILL.md)**: Act on a Codex review sitting on my PR: verify, fix, reply, resolve.
 - **[address-then-codex-review](./skills/engineering/address-then-codex-review/SKILL.md)**: Apply a list of fixes to my PR, then loop Codex reviews until it is clean.
 - **[merge-and-close](./skills/engineering/merge-and-close/SKILL.md)**: Commit, push, open and merge the PR, stop servers, close the issue, then the worktree.
+- **[merge-and-deploy](./skills/engineering/merge-and-deploy/SKILL.md)**: Commit, push, open and merge the PR, then deploy main to production with Kamal and check it.
 - **[pair-with-codex](./skills/engineering/pair-with-codex/SKILL.md)**: Work on one thing with Codex, taking turns until both agree.
 - **[stage-pr-review](./skills/engineering/stage-pr-review/SKILL.md)**: Code review a PR and stage the findings in my voice as a pending review.
 
