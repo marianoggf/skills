@@ -3,8 +3,8 @@ name: browser-access
 description: >-
   Which route an agent (Claude Code, Codex, Cursor) takes to reach a browser, in
   order: the Claude in Chrome extension (Claude Code only), then the
-  playwright-extension MCP, then the chrome-devtools MCP, all in Mariano's own
-  Chrome, and an Orca tab for a page that needs no profile. Use only when the
+  playwright-extension MCP, both in Mariano's own Chrome, then the
+  chrome-devtools MCP or an Orca tab for a page that needs no profile. Use only when the
   agent needs to access a browser: right before the first browser call of a
   task, or when a browser tool is missing or fails. Not for a page that curl, a
   fetch or an API can read, nor for talk about browsers that opens none.
@@ -21,7 +21,7 @@ the earlier ones did not apply.
 | --- | --- | --- | --- |
 | 1a | Claude in Chrome extension | Claude Code only | yes |
 | 1b | `playwright-extension` MCP | every agent; Claude Code when 1a is missing or fails | yes |
-| 2 | `chrome-devtools` MCP | anyone, last resort for his Chrome | yes, after a dialog |
+| 2 | `chrome-devtools` MCP | anyone | no, its own empty Chrome |
 | 3 | Orca tab | inside an Orca worktree | no |
 
 A local smile-admin / smile-internal task needs a server listening before there
@@ -77,20 +77,22 @@ scope, once per account folder (`CLAUDE_CONFIG_DIR`). If its tools are not in
 your list, it is not registered for this agent, or the session started before it
 was: say so in one line and go to § 2. Do not register it yourself.
 
-## 2. Last resort for his Chrome: the `chrome-devtools` MCP
+**His personal profile** (`marianoggf@gmail.com`, Chrome's `Default`: Deel,
+personal Drive) is a separate server, `playwright-personal`, with the same tools
+under `mcp__playwright-personal__*`. The routes above only reach the smile.io
+profile. If a task needs the personal one and that server is missing, stop and
+say so.
 
-Tools are `mcp__chrome-devtools__*` in Claude Code (`list_pages`,
-`select_page`, `take_snapshot`, `take_screenshot`), `chrome-devtools` elsewhere.
+## 2. No profile needed, or DevTools only: the `chrome-devtools` MCP
 
-It runs with `--auto-connect`, so the first call makes **Chrome** raise its
-"Allow remote debugging?" dialog and blocks until he clicks Allow. Tell him
-once, in one line, that the dialog is waiting. Do not narrate it again. A call
-that comes back as a timeout means the dialog went unanswered: do not retry it,
-do not ask him again, go to § 3.
+Tools are `mcp__chrome-devtools__*` in Claude Code, `chrome-devtools` elsewhere.
+It runs with `--isolated`: it starts its own empty Chrome, with none of his
+sessions, and never asks him for anything. Use it for a performance trace,
+Lighthouse or a heap snapshot, or for a public or local page when § 1 is gone.
 
-Take this route only when § 1 is unavailable, or when the task needs something
-only DevTools has (performance trace, Lighthouse, heap snapshot) and he asked
-for it.
+**Never connect it to his Chrome** (`--auto-connect`, `--browserUrl`). That
+raises Chrome's "Allow remote debugging?" dialog, which he does not want to see
+again, for any task. If only that would work, stop and tell him instead.
 
 ## 3. A page that needs no profile: the Orca browser
 
@@ -119,7 +121,7 @@ profile: no logged-in sessions, no SSO, no saved cookies, no extensions.
 ## When the task needs his profile and no route reaches it
 
 A page behind a login he holds in Chrome, an SSO redirect, a cookie only his
-profile has: when §§ 1 and 2 are gone, **stop and tell him**. Name the route
+profile has: when § 1 is gone, **stop and tell him**. Name the route
 that failed and what the task needs from his profile, and let him decide.
 
 - Never work around the dialog by launching Chrome with

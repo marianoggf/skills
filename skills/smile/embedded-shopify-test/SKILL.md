@@ -42,8 +42,8 @@ description: >-
    floating Menu and Sidekick buttons, and lays the admin out as mobile, below
    48em (768px). Get there with `resize_window` on the extension (a window
    around 600px wide is enough; Chrome will not go down to 390), or with the
-   chrome-devtools MCP's `emulate` viewport (`390x844x3,mobile,touch`) when
-   exact phone metrics matter. A real phone on the same tunnel URL is the only
+   `playwright-extension` MCP's `browser_resize` (390x844) when the exact width
+   matters; it sets the size only, not touch or a mobile user agent. A real phone on the same tunnel URL is the only
    way to see the safe-area inset itself.
 5. **Reach the surface.** An app window opens on a merchant gesture only, so
    for the landing page editor press Edit on the landing page index; a URL
@@ -76,9 +76,9 @@ description: >-
   Shopify's iframes shows, but `find`/`read_page` only see the top document
   (the Shopify admin), not smile-admin inside it. Click by coordinates from a
   screenshot when the target is in the iframe.
-- `resize_window` has a minimum width set by Chrome; below that, use the
-  chrome-devtools MCP emulation, which needs the "Allow remote debugging"
-  dialog accepted once.
+- `resize_window` has a minimum width set by Chrome; below that, use
+  `browser_resize` in the `playwright-extension` MCP. Never the chrome-devtools
+  MCP: it has no Shopify session.
 - A GIF from the extension carries its own click markers and progress bar by
   default; pass `options` with those turned off when a GIF is wanted at all
   (never for a PR, see step 6).
