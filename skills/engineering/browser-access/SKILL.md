@@ -1,16 +1,13 @@
 ---
 name: browser-access
 description: >-
-  How any agent (Claude Code, Codex, Cursor) reaches a browser to look at or
-  drive a page: screenshot it, read the rendered UI, click through a flow,
-  check a local dev server, or use a site with Mariano's logged-in sessions.
-  Every agent uses the playwright-extension MCP, in his own Chrome, with no
-  permission dialog; Claude Code falls back to the Claude in Chrome extension; the
-  chrome-devtools MCP is the last resort for his Chrome, and an Orca tab is
-  for a page that needs no profile. Use before the first browser call of a
-  task, whenever a conclusion depends on what a page actually renders, and
-  when a browser tool is missing or fails. Also on "/browser-access" or
-  "$browser-access".
+  Which route an agent (Claude Code, Codex, Cursor) takes to reach a browser, in
+  order: the Claude in Chrome extension (Claude Code only), then the
+  playwright-extension MCP, then the chrome-devtools MCP, all in Mariano's own
+  Chrome, and an Orca tab for a page that needs no profile. Use only when the
+  agent needs to access a browser: right before the first browser call of a
+  task, or when a browser tool is missing or fails. Not for a page that curl, a
+  fetch or an API can read, nor for talk about browsers that opens none.
 ---
 
 # Reaching a browser
@@ -22,15 +19,42 @@ the earlier ones did not apply.
 
 | Order | Route | Who | His profile? |
 | --- | --- | --- | --- |
-| 1a | `playwright-extension` MCP | every agent | yes |
-| 1b | Claude in Chrome extension | Claude Code only, when 1a is missing or fails | yes |
+| 1a | Claude in Chrome extension | Claude Code only | yes |
+| 1b | `playwright-extension` MCP | every agent; Claude Code when 1a is missing or fails | yes |
 | 2 | `chrome-devtools` MCP | anyone, last resort for his Chrome | yes, after a dialog |
 | 3 | Orca tab | inside an Orca worktree | no |
 
 A local smile-admin / smile-internal task needs a server listening before there
 is anything to look at → § Is the local app up.
 
-## 1a. Every agent: the `playwright-extension` MCP
+## 1a. Claude Code: the Claude in Chrome extension
+
+Tools are `mcp__claude-in-chrome__*`. They exist only inside Claude Code; any
+other agent skips to § 1b without looking for them. When they are deferred, load
+the whole set you expect to need in **one** ToolSearch call:
+
+```
+select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp
+```
+
+His logged-in sessions are there, localhost is reachable, and neither Chrome nor
+the extension stops to ask for anything.
+
+`tabs_context_mcp` first, always: nothing else has a tab id without it. Open
+your own tab with `tabs_create_mcp` instead of steering the one he is reading,
+and close what you opened with `tabs_close_mcp` before you finish.
+
+**The tools may be absent from this session.** They load only when the session
+started with `claude --chrome`, or with `/chrome` → "Enabled by default" already
+on, and the tool list is fixed at startup: running `/chrome` mid-session does
+not add them. If a ToolSearch for them comes back empty, say so in one line,
+mention that `claude --continue --chrome` brings them back with the conversation
+intact, and go to § 1b rather than waiting for an answer.
+
+**The tools may be there and still fail** (extension not connected, signed in to
+another account, no answer). After a second failed call, go to § 1b.
+
+## 1b. Every other agent, and Claude Code's fallback: the `playwright-extension` MCP
 
 Tools are the Playwright MCP set: `browser_navigate`, `browser_snapshot`,
 `browser_click`, `browser_type`, `browser_take_screenshot`, `browser_tabs`,
@@ -51,32 +75,7 @@ before you give up on it.
 It is registered for Codex in `~/.codex/config.toml` and for Claude Code at user
 scope, once per account folder (`CLAUDE_CONFIG_DIR`). If its tools are not in
 your list, it is not registered for this agent, or the session started before it
-was: say so in one line and go to § 1b (Claude Code) or § 2 (any other agent).
-Do not register it yourself.
-
-## 1b. Claude Code fallback: the Claude in Chrome extension
-
-Tools are `mcp__claude-in-chrome__*`. They exist only inside Claude Code; any
-other agent skips to § 2 without looking for them. When they are deferred, load
-the whole set you expect to need in **one** ToolSearch call:
-
-```
-select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp
-```
-
-His logged-in sessions are there, localhost is reachable, and neither Chrome nor
-the extension stops to ask for anything.
-
-`tabs_context_mcp` first, always: nothing else has a tab id without it. Open
-your own tab with `tabs_create_mcp` instead of steering the one he is reading,
-and close what you opened with `tabs_close_mcp` before you finish.
-
-**The tools may be absent from this session.** They load only when the session
-started with `claude --chrome`, or with `/chrome` → "Enabled by default" already
-on, and the tool list is fixed at startup: running `/chrome` mid-session does
-not add them. If a ToolSearch for them comes back empty, say so in one line,
-mention that `claude --continue --chrome` brings them back with the conversation
-intact, and go to § 2 rather than waiting for an answer.
+was: say so in one line and go to § 2. Do not register it yourself.
 
 ## 2. Last resort for his Chrome: the `chrome-devtools` MCP
 

@@ -150,9 +150,9 @@ Capture the before state too, so "unchanged" is a measurement.
 
 ## 6. Drive the real interaction in Chrome
 
-Reach the browser through the `browser-access` skill's order: the
-playwright-extension MCP first, then the Claude in Chrome extension, the
-chrome-devtools MCP, and Orca last. Snapshot for
+Reach the browser through the `browser-access` skill's order: the Claude in
+Chrome extension first, then the playwright-extension MCP, the chrome-devtools
+MCP, and Orca last. Snapshot for
 uids or refs, then interact.
 
 **Synthetic instant gestures usually do not work.** A library that throttles
