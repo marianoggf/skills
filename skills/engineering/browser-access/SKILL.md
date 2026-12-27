@@ -4,8 +4,8 @@ description: >-
   How any agent (Claude Code, Codex, Cursor) reaches a browser to look at or
   drive a page: screenshot it, read the rendered UI, click through a flow,
   check a local dev server, or use a site with Mariano's logged-in sessions.
-  Picks the route by agent: Claude Code uses the Claude in Chrome extension,
-  every other agent the playwright-extension MCP, both in his own Chrome; the
+  Every agent uses the playwright-extension MCP, in his own Chrome, with no
+  permission dialog; Claude Code falls back to the Claude in Chrome extension; the
   chrome-devtools MCP is the last resort for his Chrome, and an Orca tab is
   for a page that needs no profile. Use before the first browser call of a
   task, whenever a conclusion depends on what a page actually renders, and
@@ -22,18 +22,42 @@ the earlier ones did not apply.
 
 | Order | Route | Who | His profile? |
 | --- | --- | --- | --- |
-| 1 | Claude in Chrome extension | Claude Code only | yes |
-| 1 | `playwright-extension` MCP | every other agent | yes |
+| 1a | `playwright-extension` MCP | every agent | yes |
+| 1b | Claude in Chrome extension | Claude Code only, when 1a is missing or fails | yes |
 | 2 | `chrome-devtools` MCP | anyone, last resort for his Chrome | yes, after a dialog |
 | 3 | Orca tab | inside an Orca worktree | no |
 
 A local smile-admin / smile-internal task needs a server listening before there
 is anything to look at → § Is the local app up.
 
-## 1a. Claude Code: the Claude in Chrome extension
+## 1a. Every agent: the `playwright-extension` MCP
+
+Tools are the Playwright MCP set: `browser_navigate`, `browser_snapshot`,
+`browser_click`, `browser_type`, `browser_take_screenshot`, `browser_tabs`,
+`browser_console_messages`, `browser_network_requests`. In Claude Code they are
+`mcp__playwright-extension__*`; when deferred, load the ones you expect to need
+in **one** ToolSearch call.
+
+The server runs `@playwright/mcp --extension`, which drives his Chrome through
+the Playwright Extension installed in his smile.io profile (`Profile 1`, picked
+with `--profile-dir-name`). His sessions are there, localhost is reachable, and
+the token in the server's env means no approval dialog. Never print that token:
+it gives control of his logged-in Chrome. Each session gets its own tab, so
+several can work at once.
+
+A navigation that times out may be the site, not the route: try another URL
+before you give up on it.
+
+It is registered for Codex in `~/.codex/config.toml` and for Claude Code at user
+scope, once per account folder (`CLAUDE_CONFIG_DIR`). If its tools are not in
+your list, it is not registered for this agent, or the session started before it
+was: say so in one line and go to § 1b (Claude Code) or § 2 (any other agent).
+Do not register it yourself.
+
+## 1b. Claude Code fallback: the Claude in Chrome extension
 
 Tools are `mcp__claude-in-chrome__*`. They exist only inside Claude Code; any
-other agent skips to § 1b without looking for them. When they are deferred, load
+other agent skips to § 2 without looking for them. When they are deferred, load
 the whole set you expect to need in **one** ToolSearch call:
 
 ```
@@ -53,22 +77,6 @@ on, and the tool list is fixed at startup: running `/chrome` mid-session does
 not add them. If a ToolSearch for them comes back empty, say so in one line,
 mention that `claude --continue --chrome` brings them back with the conversation
 intact, and go to § 2 rather than waiting for an answer.
-
-## 1b. Every other agent: the `playwright-extension` MCP
-
-Tools are the Playwright MCP set: `browser_navigate`, `browser_snapshot`,
-`browser_click`, `browser_type`, `browser_take_screenshot`, `browser_tabs`,
-`browser_console_messages`, `browser_network_requests`.
-
-The server runs `@playwright/mcp --extension`, which drives his Chrome through
-the Playwright Extension installed in his profile. His sessions are there,
-localhost is reachable, and the token in the server's env means no approval
-dialog. The first call may open a page asking which tab to attach to; that
-comes from the extension, not from Chrome, and happens at most once per session.
-
-It is registered globally for Codex in `~/.codex/config.toml`. If its tools are
-not in your list, it is not registered for this agent: say so in one line and
-go to § 2. Do not register it yourself.
 
 ## 2. Last resort for his Chrome: the `chrome-devtools` MCP
 
